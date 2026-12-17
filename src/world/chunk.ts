@@ -1,15 +1,14 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { biomeAt, groundY, roadDX, roadX, roadY, terrainY } from './path';
 import { Builder, C, TPL, mat } from '../core/geom';
-import { water } from './sky';
+import { sky, water } from './sky';
 import { M } from '../core/materials';
 import { keys } from '../vehicle/eggs';
 import { CHUNKS_AHEAD, CHUNKS_BEHIND, CHUNK_LEN, ROAD_HALF } from '../core/config';
 import { scene } from '../core/refs';
 import { state } from '../core/state';
 import { clamp, lerp, mulberry32, smooth, vnoise } from '../core/util';
-import { sky } from './sky';
+import * as THREE from 'three';
 
 /* =========================================================
    7. 分块生成

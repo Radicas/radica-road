@@ -1,14 +1,13 @@
 // @ts-nocheck
 import { state } from '../core/state';
-import * as THREE from 'three';
 import { roadY } from '../world/path';
-import { transparent } from '../world/sky';
 import { keys } from '../vehicle/eggs';
 import { el, showToast } from '../ui/hud';
 import { ROAD_HALF } from '../core/config';
 import { camera, scene } from '../core/refs';
 import { clamp } from '../core/util';
 import { sky } from '../world/sky';
+import * as THREE from 'three';
 
 /* =========================================================
    8.5 冲刺槽 / 奇观事件

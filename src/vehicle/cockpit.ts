@@ -1,12 +1,10 @@
 // @ts-nocheck
-import * as THREE from 'three';
-import { transparent } from '../world/sky';
-import { transparent } from '../fx/wonders';
 import { car } from './hero';
-import { flatShading } from './traffic';
+import { compactStatic } from '../core/geom';
 import { canvas, scene } from '../core/refs';
 import { traffic } from './traffic';
 import { sky } from '../world/sky';
+import * as THREE from 'three';
 
 /* ---------- 车内座舱（独立对象，座舱视角时单独渲染） ---------- */
 export const cockpit = new THREE.Group();
@@ -238,6 +236,7 @@ export let gaugeL = null, gaugeR = null;
   document.body.appendChild(vig);
   cockpit.userData.vig = vig;
 
+  
   cockpit.visible = false;
   scene.add(cockpit);
 })();

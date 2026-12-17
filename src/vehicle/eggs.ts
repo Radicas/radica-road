@@ -1,15 +1,12 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { roadDX, roadX, roadY } from '../world/path';
-import { transparent } from '../world/sky';
-import { transparent } from '../fx/wonders';
-import { BOXG, LAMP_WH, bx, flatShading, vmat, wheelAt } from './traffic';
+import { BOXG, LAMP_WH, bx, traffic, vmat, wheelAt } from './traffic';
 import { showToast } from '../ui/hud';
 import { scene } from '../core/refs';
 import { state } from '../core/state';
 import { lerp } from '../core/util';
-import { traffic } from './traffic';
 import { sky } from '../world/sky';
+import * as THREE from 'three';
 
 /* ---------- 彩蛋：超人 / 假面骑士 ---------- */
 export const eggGroup = new THREE.Group();

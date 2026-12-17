@@ -1,9 +1,7 @@
 // @ts-nocheck
-import * as THREE from 'three';
-import { transparent } from '../world/sky';
-import { size, transparent } from './wonders';
 import { canvas, scene } from '../core/refs';
 import { sky } from '../world/sky';
+import * as THREE from 'three';
 
 /* ---------- 空气中的浮尘 / 雪 / 萤火 ---------- */
 export let motes, moteMat, motePos;

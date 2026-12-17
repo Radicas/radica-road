@@ -1,8 +1,7 @@
 // @ts-nocheck
-import { water } from './sky';
+import { sky, water } from './sky';
 import { lerp, smooth, vnoise } from '../core/util';
-import { BIOMES, Biome } from './biomes';
-import { sky } from './sky';
+import { BIOMES } from './biomes';
 
 /* =========================================================
    1. 世界参数：道路曲线 / 地形

@@ -1,8 +1,7 @@
 // @ts-nocheck
-import * as THREE from 'three';
-import { flatShading } from '../vehicle/traffic';
 import { canvas, renderer } from './refs';
 import { traffic } from '../vehicle/traffic';
+import * as THREE from 'three';
 
 /* =========================================================
    5. 共享材质

@@ -1,7 +1,7 @@
-import { state } from '../core/state';
 // @ts-nocheck
-import { curTune } from './radio';
+import { state } from '../core/state';
 import { el } from '../ui/hud';
+import { curTune } from './radio';
 
 /* ---------- 引擎声：WebAudio 实时合成，无外部音频素材 ---------- */
 export let audio = null;

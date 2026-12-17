@@ -1,8 +1,7 @@
 // @ts-nocheck
 import { initTraffic, traffic } from '../vehicle/traffic';
-import { initAudio } from '../audio/engine';
+import { audio, initAudio } from '../audio/engine';
 import { curTune, initMusic, playTune, tunes } from '../audio/radio';
-import { audio } from '../audio/engine';
 import { state } from '../core/state';
 
 /* ---------- UI ---------- */

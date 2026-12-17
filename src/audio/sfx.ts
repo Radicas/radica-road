@@ -2,7 +2,7 @@
 import { state } from '../core/state';
 import { C } from '../core/geom';
 import { M } from '../core/materials';
-import { brake, keys } from '../vehicle/eggs';
+import { keys } from '../vehicle/eggs';
 import { audio } from './engine';
 import { TUNE_VOL, curTune, fadeVol } from './radio';
 import { el, showToast, startGame } from '../ui/hud';

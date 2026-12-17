@@ -1,9 +1,8 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { Builder, TPL, makeTpl, mat } from '../core/geom';
+import { bx, traffic } from './traffic';
 import { headLights, lampGlow } from './headlights';
-import { bx, flatShading } from './traffic';
-import { traffic } from './traffic';
+import * as THREE from 'three';
 
 /* =========================================================
    6. 车辆

@@ -63,12 +63,18 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 
 | 指标 | 优化前 | 现在 |
 |---|---:|---:|
-| draw call | 241 | **149** |
-| 三角形 | 73.6 K | 55.6 K |
-| 每辆车 | ~20 mesh | **5–6 mesh** |
+| draw call（第三人称） | 241 | **104** |
+| 三角形 | 73.6 K | 66 K |
+| 每辆车 | ~20 mesh | **2 mesh**（车身 + 轮组） |
 
-做法：`vehicle/traffic.ts` 的 `compactVehicle()` —— 按材质合并车身零件，四个轮子合成一个 `InstancedMesh`（每帧写 4 个矩阵，轮子照常转）。
+做法（`vehicle/traffic.ts` 的 `compactVehicle()`）：
+1. 车身所有零件按"受光 / 自发光"两类合并，颜色全部转成顶点色 → 每辆车只剩 **2 个 draw call**。
+2. 四个轮子合成一个 `InstancedMesh`，每帧写 4 个矩阵，轮子照常转。
+3. 材质分两种共享实例（`BODY_M` / `LAMP_M`），不再每辆车 new 材质。
+
 植被**不**用 InstancedMesh：`core/geom.ts` 的 `Builder` 已经把整个 chunk 的植被烘焙成 1 个几何 + 顶点色，一个 chunk 只有 3 个 draw call，比实例化更省。
+
+座舱内饰**暂不合并**：试过 `compactStatic`，draw call 降了但木纹/缝线细节被吃掉，不值得，回滚了。
 
 ## 下一步（按优先级）
 

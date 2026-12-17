@@ -1,6 +1,6 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { scene } from '../core/refs';
+import * as THREE from 'three';
 
 /* 场景容器见 core/refs.ts */
 

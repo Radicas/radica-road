@@ -1,7 +1,5 @@
 // @ts-nocheck
 import { state } from '../core/state';
-import { transparent } from '../world/sky';
-import { transparent } from '../fx/wonders';
 import { audio, initAudio } from './engine';
 import { el, showToast } from '../ui/hud';
 import { sky } from '../world/sky';

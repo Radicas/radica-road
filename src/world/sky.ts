@@ -1,12 +1,10 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { Builder, TPL, mat } from '../core/geom';
 import { SUN_DIR } from './lights';
-import { size, transparent } from '../fx/wonders';
-import { flatShading } from '../vehicle/traffic';
 import { scene } from '../core/refs';
 import { clamp, mulberry32 } from '../core/util';
 import { traffic } from '../vehicle/traffic';
+import * as THREE from 'three';
 
 /* ---------- 天空 ---------- */
 export const skyMat = new THREE.ShaderMaterial({

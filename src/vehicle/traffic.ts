@@ -1,5 +1,4 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { roadDX, roadX, roadY } from '../world/path';
 import { mat } from '../core/geom';
 import { wheels } from './hero';
@@ -8,6 +7,7 @@ import { showToast } from '../ui/hud';
 import { audio } from '../audio/engine';
 import { scene } from '../core/refs';
 import { state } from '../core/state';
+import * as THREE from 'three';
 
 /* =========================================================
    10.5 路上其他车辆 + 彩蛋
@@ -256,6 +256,9 @@ export function makeVehicle(type, hex){
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const WHEEL_M = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+// 整车共用：颜色全部走顶点色，车身/玻璃/饰条/车灯各自只用 1 个 draw call
+const BODY_M = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const LAMP_M = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 function normGeo(mesh, color){
   let g = mesh.geometry.clone();
@@ -343,17 +346,21 @@ export function compactVehicle(g){
   for (const w of newWheels) w.geometry.dispose();
   if (wheelOut !== newWheels) for (const w of newWheels) g.remove(w);
 
-  // 车身其余：按材质分组合并
-  const byMat = new Map();
+  // 车身其余：按受光 / 自发光两类合并，颜色走顶点色
+  const lit = [], glow = [];
   for (const m of rest){
     if (!m.isMesh) { g.remove(m); continue; }
-    if (!byMat.has(m.material)) byMat.set(m.material, []);
-    byMat.get(m.material).push(normGeo(m, m.material.color || new THREE.Color(0xffffff)));
+    const col = m.material.color || new THREE.Color(0xffffff);
+    const geo = normGeo(m, col);
+    if (m.material.type === 'MeshBasicMaterial') glow.push(geo); else lit.push(geo);
   }
-  for (const [material, geos] of byMat){
-    const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
-    if (!merged) continue;
-    g.add(new THREE.Mesh(merged, material));
+  if (lit.length){
+    const merged = lit.length > 1 ? mergeGeometries(lit, false) : lit[0];
+    if (merged) g.add(new THREE.Mesh(merged, BODY_M));
+  }
+  if (glow.length){
+    const merged = glow.length > 1 ? mergeGeometries(glow, false) : glow[0];
+    if (merged) g.add(new THREE.Mesh(merged, LAMP_M));
   }
   for (const k of kids) g.remove(k);
   g.userData.wheels = wheelOut;

@@ -1,29 +1,27 @@
 // @ts-nocheck
-import * as THREE from 'three';
-import './style.css';
-import { clamp, lerp, smooth, mulberry32, h1, vnoise } from './core/util';
+import { clamp, h1, lerp, mulberry32, smooth, vnoise } from './core/util';
 import { BIOMES } from './world/biomes';
-import { ROAD_W, ROAD_HALF, CHUNK_LEN, CHUNKS_AHEAD, CHUNKS_BEHIND, FOG_FAR } from './core/config';
-import { canvas, renderer, scene, camera } from './core/refs';
+import { CHUNKS_AHEAD, CHUNKS_BEHIND, CHUNK_LEN, FOG_FAR, ROAD_HALF, ROAD_W } from './core/config';
+import { camera, canvas, renderer, scene } from './core/refs';
 import { state } from './core/state';
 import { BIOME_LEN, BIOME_OFFSET, biomeAt, roadDX, roadDY, roadX, roadY, terrainY } from './world/path';
 import { mat } from './core/geom';
 import { SUN_DIR, hemi, sun } from './world/lights';
 import { cloudGroup, sky, skyMat, starMat, water, waterMat, whales } from './world/sky';
-import { audio } from './audio/engine';
-import { traffic } from './vehicle/traffic';
+import { audio, updateAudio } from './audio/engine';
+import { traffic, updateTraffic } from './vehicle/traffic';
 import { moteMat, motePos, motes } from './fx/particles';
 import { headLights, lampGlow, lampPool, moonLight } from './vehicle/headlights';
-import { DUSK_B, DUSK_T, GROUND_D, GROUND_N, MOTE_N, NIGHT_B, NIGHT_T, SUN_COL_D, SUN_COL_S, WHITE_C, size, updatePlay } from './fx/wonders';
+import { DUSK_B, DUSK_T, GROUND_D, GROUND_N, MOTE_N, NIGHT_B, NIGHT_T, SUN_COL_D, SUN_COL_S, WHITE_C, updatePlay } from './fx/wonders';
 import { car, wheels } from './vehicle/hero';
 import { cockpit, gaugeL, gaugeR } from './vehicle/cockpit';
 import { buildChunk, chunks, ensureChunks } from './world/chunk';
-import { updateTraffic, traffic } from './vehicle/traffic';
-import { brake, keys, updateEggs } from './vehicle/eggs';
-import { updateAudio } from './audio/engine';
+import { keys, updateEggs } from './vehicle/eggs';
 import { onBiome } from './audio/radio';
 import { sfx } from './audio/sfx';
 import { el, showToast } from './ui/hud';
+import * as THREE from 'three';
+import './style.css';
 
 
 /* =========================================================

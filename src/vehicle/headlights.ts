@@ -1,10 +1,8 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { mat } from '../core/geom';
-import { transparent } from '../world/sky';
-import { transparent } from '../fx/wonders';
 import { canvas, scene } from '../core/refs';
 import { sky } from '../world/sky';
+import * as THREE from 'three';
 
 /* ---------- 夜间车灯：路面光斑 + 光锥 + 真实聚光 ---------- */
 export let lampPool, headLights = [], lampGlow = null;

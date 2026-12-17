@@ -1,3 +1,4 @@
+import { water } from './sky';
 export interface Biome {
   name: string; tag: string;
   skyT: number; skyB: number; g1: number; g2: number;

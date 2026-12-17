@@ -1,6 +1,7 @@
 // @ts-nocheck
-import * as THREE from 'three';
 import { h1 } from './util';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /* =========================================================
    3. 模板几何 & 合并器
@@ -113,3 +114,52 @@ export const C = {
   snowD:   new THREE.Color(0xc3d2dd),
 };
 
+
+/* =========================================================
+   静态子树合并：把一个 group 里不动的 mesh 压成 1-2 个
+   —— 带贴图 / 透明的、被 keep 指定的，一律跳过
+   ========================================================= */
+const _BODY_V = new THREE.MeshLambertMaterial({ vertexColors: true });
+const _GLOW_V = new THREE.MeshBasicMaterial({ vertexColors: true });
+
+export function compactStatic(root, keep = []){
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const keepSet = new Set();
+  for (const k of keep) if (k) k.traverse(o => keepSet.add(o));
+
+  const targets = [];
+  root.traverse(o => {
+    if (!o.isMesh || keepSet.has(o)) return;
+    const m = o.material;
+    if (m.map || m.transparent) return;
+    targets.push(o);
+  });
+  if (targets.length < 2) return 0;
+
+  const lit = [], glow = [];
+  for (const mesh of targets){
+    let g = mesh.geometry.clone();
+    if (g.index) g = g.toNonIndexed();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld));
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const col = mesh.material.color || new THREE.Color(0xffffff);
+    const n = g.attributes.position.count;
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++){ arr[i*3] = col.r; arr[i*3+1] = col.g; arr[i*3+2] = col.b; }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3));
+    (mesh.material.type === 'MeshBasicMaterial' ? glow : lit).push(g);
+  }
+
+  for (const mesh of targets) if (mesh.parent) mesh.parent.remove(mesh);
+
+  const add = (geos, material) => {
+    if (!geos.length) return;
+    const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+    if (merged) root.add(new THREE.Mesh(merged, material));
+  };
+  add(lit, _BODY_V);
+  add(glow, _GLOW_V);
+  return targets.length;
+}

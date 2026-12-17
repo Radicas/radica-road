@@ -1,5 +1,5 @@
-import * as THREE from 'three';
 import { FOG_FAR } from './config';
+import * as THREE from 'three';
 
 /**
  * 渲染容器的唯一出口。
