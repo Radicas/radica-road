@@ -1,0 +1,19 @@
+{
+  "name": "radica-road",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --port 8940"
+  },
+  "dependencies": { "three": "0.160.0" },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.0.3",
+    "@types/three": "0.160.0"
+  }
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>无尽公路 · Endless Road</title>
+</head>
+<body>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+
+<div class="hud">
+  <div class="tl bio">
+    <span class="n" id="bioName">青草原野</span>
+    <span class="t" id="bioTag">平原 · 野花 · 农舍</span>
+    <span class="bar"></span>
+  </div>
+  <div class="tr">
+    <div class="stat"><span class="lb">里程</span><span class="vl mono"><span id="km">0.00</span><small>KM</small></span></div>
+    <div class="stat"><span class="lb">帧率</span><span class="vl mono"><span id="fps">60</span><small>FPS</small></span></div>
+  </div>
+  <div class="bl">
+    <div class="gauge">
+      <div class="ring" id="ring"></div>
+      <div class="ct"><span class="num mono" id="spd">0</span><span class="un">KM/H</span></div>
+    </div>
+  </div>
+  <div class="br" id="hint">W / S 油门·刹车　A / D 转向<br>C 视角（3 档）　SHIFT 冲刺　M 声音<br>贴边行驶积攒冲刺槽</div>
+</div>
+
+
+<div id="flash"></div>
+<div id="boostLbl">BOOST</div>
+<div id="boostWrap"><div id="boostFill"></div></div>
+
+<div id="toast"><span id="toastT"></span><small id="toastS"></small></div>
+
+<div id="touch">
+  <div class="grp"><b data-k="left"></b><b data-k="right"></b></div>
+  <div class="grp"><b data-k="brake"></b><b data-k="gas"></b></div>
+</div>
+
+<div id="start">
+  <div class="box">
+    <h1>无尽公路</h1>
+    <p class="en">ENDLESS ROAD</p>
+    <div class="rule"></div>
+    <p>程序化生成的道路与风景，没有终点。<br/>开下去，地貌会自己换。</p>
+    <div class="go" id="goBtn">开 始 行 驶</div>
+    <p class="tips">贴边疾驰积攒冲刺槽　·　SHIFT 释放加速<br/>一路向前，地貌会自己换：十二种风景轮转</p>
+  </div>
+</div>
+
+<script type="module" src="/src/game.ts"></script>
+</body>
+</html>
