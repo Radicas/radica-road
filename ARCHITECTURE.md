@@ -1,71 +1,67 @@
 # Radica Road · 工程说明
 
-H5 形态，Vite + TypeScript + Three.js。构建产物是**单个 HTML**，发布流程和以前完全一样。
+H5 形态 · Vite + TypeScript + Three.js 0.160
+构建产物是**单个 HTML**，发布流程不变。
 
-## 现在状态
+```
+npm run dev        # 开发，热更新
+npm run build      # 出 dist/index.html（单文件）
+npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
+```
 
-| 项 | 值 |
+## 结构
+
+| 文件 | 行 | 职责 |
+|---|---:|---|
+| `src/game.ts` | 358 | **主循环 + 启动**。只做调度，不放内容 |
+| `src/world/chunk.ts` | 662 | 地形 / 路面 / 道具 / 地标，分块流式生成 |
+| `src/vehicle/eggs.ts` | 328 | 5 种彩蛋 + 键盘输入 |
+| `src/vehicle/traffic.ts` | 321 | 7 辆交通车 + 碰撞 |
+| `src/vehicle/cockpit.ts` | 246 | 座舱内饰（仪表 / 方向盘 / 中控屏） |
+| `src/vehicle/hero.ts` | 220 | 主角车建模 |
+| `src/audio/radio.ts` | 201 | 在线电台 + 本地导入 |
+| `src/fx/wonders.ts` | 183 | 流星雨 / 极光 / 巨月 / 蜂群 |
+| `src/world/sky.ts` | 146 | 天空 / 云 / 星空 / 鲸鱼 / 海面 |
+| `src/vehicle/headlights.ts` | 125 | 夜间车灯：光斑 + 光锥 + 聚光 |
+| `src/core/geom.ts` | 115 | 超椭圆放样、模板几何、合并器 |
+| `src/audio/sfx.ts` | 98 | 一次性音效 |
+| `src/world/path.ts` | 71 | 道路曲线、地形高度（纯函数） |
+| `src/audio/engine.ts` | 61 | 引擎声合成 |
+| `src/ui/hud.ts` | 48 | 仪表、里程、提示 |
+| `src/world/biomes.ts` | 47 | **12 种地貌数据表** |
+| `src/core/materials.ts` | 44 | 共享材质 |
+| `src/core/state.ts` | 43 | **全局可变状态，只此一份** |
+| `src/fx/particles.ts` | 34 | 浮尘 / 雪 / 萤火 |
+| `src/world/lights.ts` | 25 | 主光源 |
+| `src/core/util.ts` | 22 | clamp / noise 等纯函数 |
+| `src/core/refs.ts` | 20 | scene / camera / renderer 唯一出口 |
+| `src/core/config.ts` | 7 | 可调参数 |
+
+总计 3425 行，切分前后**画面像素级一致**，逻辑零改动。
+
+## 加内容往哪加
+
+| 想加什么 | 改哪里 |
 |---|---|
-| 构建产物 | `dist/index.html`，562 KB，gzip 152 KB |
-| Three.js | 0.160.0，已打包进产物（不再依赖 CDN） |
-| 源码 | `src/game.ts` 3154 行（待拆）+ 3 个已拆模块 |
-
-**关键：第一次迁移是纯搬运，游戏逻辑一行没改，产物字节一致。** 以后每次拆模块都照这个标准：拆完画面必须逐像素一致。
-
-## 目标结构
-
-```
-src/
-  core/
-    config.ts      ✅ 可调参数（尺度、视距）
-    util.ts        ✅ 纯函数（clamp/lerp/noise…）
-    refs.ts        空 → scene/camera/renderer/各 Group 的唯一出口
-    state.ts       全局可变状态（里程、速度、昼夜…）
-  world/
-    biomes.ts      ✅ 12 种地貌数据表
-    terrain.ts     地形高度场
-    road.ts        路面、标线、护栏
-    props.ts       树/草/石/花/建筑（数量最大，优先做 InstancedMesh）
-    sky.ts         天空、云、星空、鲸鱼
-    lights.ts      灯光、夜间车灯、聚光
-  vehicle/
-    hero.ts        主角车建模
-    cockpit.ts     座舱内饰
-    traffic.ts     7 辆交通车
-    eggs.ts        5 种彩蛋
-  fx/
-    particles.ts   浮尘/雪/萤火
-    wonders.ts     流星雨/极光/巨月/蜂群
-  audio/
-    engine.ts      引擎声合成
-    radio.ts       在线电台
-    sfx.ts         音效
-  ui/
-    hud.ts         仪表、里程、提示
-    touch.ts       触屏按钮
-  game/
-    drive.ts       物理与位姿
-    camera.ts      三档视角
-    cycle.ts       昼夜循环
-    chunks.ts      分块流式生成
-  main.ts          入口，调度上面全部
-```
-
-## 迁移顺序（按耦合度，从低到高）
-
-1. **core/refs.ts + core/state.ts**：先把所有共享引用收成一个出口。这两块是后面所有拆分的前提。
-2. `world/terrain.ts`、`world/road.ts`：只依赖 config/util，没有反向依赖。
-3. `fx/*`、`world/sky.ts`：自包含的视觉层。
-4. `world/props.ts`：代码量最大，拆的时候顺手换 `InstancedMesh`。
-5. `vehicle/*`：四个独立对象，互不引用。
-6. `audio/*`、`ui/*`：叶子节点，最后拆最省事。
-7. `game/*`：主循环，最后动。
-
-每拆一块的验收：`npm run build` → 起本地服务 → 开一把跑 6 秒 → 截图和拆之前对比。一致才提交。
+| 新地貌 / 新风景 | `world/biomes.ts` 加一项 |
+| 新车型 | `vehicle/traffic.ts` 的 `makeVehicle` 加一个 type |
+| 新彩蛋 | `vehicle/eggs.ts` 的 `EGG_KINDS` + 一个 `makeXxx` |
+| 新道具（树、石头、建筑） | `world/chunk.ts` 的道具生成段 |
+| 新地标 | `world/chunk.ts` 的巨型地标段 |
+| 新电台曲目 | `audio/radio.ts` 的 `RADIO` 数组 |
+| 新 HUD 元素 | `ui/hud.ts` + `src/style.css` |
+| 调手感 / 尺度 | `core/config.ts`、`core/state.ts` |
 
 ## 约定
 
-- **加内容不加代码**：新场景写进 `biomes.ts` 数组；新车型写进 traffic 的 `type` 表；新彩蛋写进 `EGG_KINDS`。代码层只认数据。
-- **参数不写死在业务里**：手感相关的数字进 `config.ts`。
-- **每个模块一个文件**：改一个功能只看一个文件，相当于 C++ 里一个编译单元。
-- 提交粒度小：一次拆一块，一个 commit。
+1. **共享状态只走 `core/state.ts`**，不要新增跨模块的可变全局。ESM 的 import 是只读绑定，跨模块赋值会直接构建失败——这是故意的保护。
+2. **场景对象只从 `core/refs.ts` 拿**，不要在别处 `new THREE.Scene()`。
+3. **每个模块只 import 自己要用的**，出现循环依赖要当作设计问题处理。
+4. 每次改完 `npm run build`，跑 6 秒截图对比，一致再提交。
+
+## 下一步（按优先级）
+
+1. `world/chunk.ts` 的道具换 `InstancedMesh`——内容一多这里是第一个瓶颈。
+2. 逐模块摘掉 `@ts-nocheck`，先摘 `core/*`，类型最省事收益最大。
+3. 电台加本地缓存兜底，断网不至于只剩引擎声。
+4. 存档结构（localStorage），给"让人想一直开下去"做地基。
