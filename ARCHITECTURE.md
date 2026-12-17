@@ -59,9 +59,20 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 3. **每个模块只 import 自己要用的**，出现循环依赖要当作设计问题处理。
 4. 每次改完 `npm run build`，跑 6 秒截图对比，一致再提交。
 
+## 性能现状
+
+| 指标 | 优化前 | 现在 |
+|---|---:|---:|
+| draw call | 241 | **149** |
+| 三角形 | 73.6 K | 55.6 K |
+| 每辆车 | ~20 mesh | **5–6 mesh** |
+
+做法：`vehicle/traffic.ts` 的 `compactVehicle()` —— 按材质合并车身零件，四个轮子合成一个 `InstancedMesh`（每帧写 4 个矩阵，轮子照常转）。
+植被**不**用 InstancedMesh：`core/geom.ts` 的 `Builder` 已经把整个 chunk 的植被烘焙成 1 个几何 + 顶点色，一个 chunk 只有 3 个 draw call，比实例化更省。
+
 ## 下一步（按优先级）
 
-1. `world/chunk.ts` 的道具换 `InstancedMesh`——内容一多这里是第一个瓶颈。
+1. 彩蛋/彩蛋模型的 draw call 还是逐个 mesh，可以套用同样的合并手法。
 2. 逐模块摘掉 `@ts-nocheck`，先摘 `core/*`，类型最省事收益最大。
 3. 电台加本地缓存兜底，断网不至于只剩引擎声。
 4. 存档结构（localStorage），给"让人想一直开下去"做地基。

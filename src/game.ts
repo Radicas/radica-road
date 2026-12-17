@@ -18,7 +18,7 @@ import { DUSK_B, DUSK_T, GROUND_D, GROUND_N, MOTE_N, NIGHT_B, NIGHT_T, SUN_COL_D
 import { car, wheels } from './vehicle/hero';
 import { cockpit, gaugeL, gaugeR } from './vehicle/cockpit';
 import { buildChunk, chunks, ensureChunks } from './world/chunk';
-import { updateTraffic } from './vehicle/traffic';
+import { updateTraffic, traffic } from './vehicle/traffic';
 import { brake, keys, updateEggs } from './vehicle/eggs';
 import { updateAudio } from './audio/engine';
 import { onBiome } from './audio/radio';
@@ -355,4 +355,5 @@ for (let i = 0; i < 3; i++) buildChunk(i);
 tick();
 
 // 暴露调试接口
-window.__road = { state, chunks, buildChunk, roadX, terrainY };
+window.__road = { state, chunks, buildChunk, roadX, terrainY, renderer, scene, traffic };
+window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });

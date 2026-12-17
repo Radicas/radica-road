@@ -247,8 +247,116 @@ export function makeVehicle(type, hex){
     bx(g, 0.14, 0.1, 0.05, 0, 0.72, -0.76, LAMP_WH);
     bx(g, 0.16, 0.07, 0.05, 0, 0.82, 0.72, LAMP_RD);
   }
-  g.userData.wheels = [];
-  for (const c of g.children) if (c.material === TIRE_M) g.userData.wheels.push(c);
+  compactVehicle(g);
+  return g;
+}
+
+
+/* ---------- 几何压缩：把一辆车的几十个零件合并成几个 draw call ---------- */
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+const WHEEL_M = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+function normGeo(mesh, color){
+  let g = mesh.geometry.clone();
+  if (g.index) g = g.toNonIndexed();
+  mesh.updateMatrixWorld(true);
+  g.applyMatrix4(mesh.matrix);
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  const cr = color.r, cg = color.g, cb = color.b;
+  for (let i = 0; i < n; i++){ arr[i*3] = cr; arr[i*3+1] = cg; arr[i*3+2] = cb; }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3));
+  return g;
+}
+
+/** 轮子：几何只烘旋转+缩放，平移留给 mesh.position，保证还能绕轮心转 */
+function normWheel(mesh, color){
+  let g = mesh.geometry.clone();
+  if (g.index) g = g.toNonIndexed();
+  const sc = mesh.scale;
+  g.applyMatrix4(new THREE.Matrix4().makeScale(sc.x, sc.y, sc.z));
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  const cr = color.r, cg = color.g, cb = color.b;
+  for (let i = 0; i < n; i++){ arr[i*3] = cr; arr[i*3+1] = cg; arr[i*3+2] = cb; }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3));
+  return g;
+}
+
+const _wd = new THREE.Object3D();
+export function syncWheels(im){
+  const { wheelPos, wheelRot, spin } = im.userData;
+  for (let i = 0; i < wheelPos.length; i++){
+    _wd.position.copy(wheelPos[i]);
+    _wd.rotation.set(spin, wheelRot[i].y, wheelRot[i].z);
+    _wd.scale.set(1, 1, 1);
+    _wd.updateMatrix();
+    im.setMatrixAt(i, _wd.matrix);
+  }
+  im.instanceMatrix.needsUpdate = true;
+}
+
+export function compactVehicle(g){
+  const kids = g.children.slice();
+  const wheelKids = [], rest = [];
+  for (const c of kids){
+    if (c.isMesh && (c.material === TIRE_M || c.material === RIM_M)) wheelKids.push(c);
+    else rest.push(c);
+  }
+
+  // 轮子按轮心配对（胎 + 毂）
+  const pairs = new Map();
+  for (const w of wheelKids){
+    const k = w.position.x.toFixed(3) + '|' + w.position.z.toFixed(3);
+    if (!pairs.has(k)) pairs.set(k, []);
+    pairs.get(k).push(w);
+  }
+  const newWheels = [];
+  for (const arr of pairs.values()){
+    const geos = arr.map(m => normWheel(m, m.material.color));
+    const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, WHEEL_M);
+    mesh.position.copy(arr[0].position);
+    mesh.rotation.copy(arr[0].rotation);
+    newWheels.push(mesh);
+  }
+  // 四个轮几何相同 → 合成一个 InstancedMesh，1 个 draw call
+  let wheelOut = newWheels;
+  if (newWheels.length > 1){
+    const c0 = newWheels[0].geometry.attributes.position.count;
+    if (newWheels.every(w => w.geometry.attributes.position.count === c0)){
+      const im = new THREE.InstancedMesh(newWheels[0].geometry, WHEEL_M, newWheels.length);
+      im.userData.wheelPos = newWheels.map(w => w.position.clone());
+      im.userData.wheelRot = newWheels.map(w => w.rotation.clone());
+      im.userData.spin = 0;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      syncWheels(im);
+      wheelOut = im;
+    }
+  }
+  for (const w of newWheels) w.geometry.dispose();
+  if (wheelOut !== newWheels) for (const w of newWheels) g.remove(w);
+
+  // 车身其余：按材质分组合并
+  const byMat = new Map();
+  for (const m of rest){
+    if (!m.isMesh) { g.remove(m); continue; }
+    if (!byMat.has(m.material)) byMat.set(m.material, []);
+    byMat.get(m.material).push(normGeo(m, m.material.color || new THREE.Color(0xffffff)));
+  }
+  for (const [material, geos] of byMat){
+    const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+    if (!merged) continue;
+    g.add(new THREE.Mesh(merged, material));
+  }
+  for (const k of kids) g.remove(k);
+  g.userData.wheels = wheelOut;
   return g;
 }
 
@@ -303,7 +411,10 @@ export function updateTraffic(dt){
     const inv = 1 / Math.sqrt(1 + dx * dx);
     m.position.set(cx + inv * v.lat, roadY(v.s) + 0.02, -v.s + dx * inv * v.lat);
     m.rotation.y = Math.atan2(-dx, 1) + (v.dir < 0 ? Math.PI : 0) + (v.hit > 0 ? (v.hit - 1.1) * 0.7 : 0);
-    for (const w of m.userData.wheels) w.rotation.x += v.spd * dt * (v.dir < 0 ? 1 : -1) * 0.9;
+    const wh = m.userData.wheels;
+    const spin = v.spd * dt * (v.dir < 0 ? 1 : -1) * 0.9;
+    if (wh && wh.isInstancedMesh){ wh.userData.spin += spin; syncWheels(wh); }
+    else if (wh) for (const w of wh) w.rotation.x += spin;
 
     /* 碰撞 */
     if (Math.abs(rel) < 3.0 && Math.abs(v.lat - plat) < 1.55 && state.speed > 2 && state.hitCd <= 0){
