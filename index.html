@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0a0d12" />
 <link rel="icon" href="data:," />
 <title>无尽公路 · Endless Road</title>
 </head>
-<body>
 <body>
 <canvas id="c"></canvas>
 <div id="vig"></div>
@@ -18,8 +20,14 @@
     <span class="bar"></span>
   </div>
   <div class="tr">
-    <div class="stat"><span class="lb">里程</span><span class="vl mono"><span id="km">0.00</span><small>KM</small></span></div>
-    <div class="stat"><span class="lb">帧率</span><span class="vl mono"><span id="fps">60</span><small>FPS</small></span></div>
+    <button id="albumBtn" class="chip" type="button" aria-label="我的明信片册">
+      <span class="ico">✉</span><span class="mono" id="pcCount">0</span><small>/ 12</small>
+    </button>
+    <div class="stat">
+      <span class="lb">里程</span>
+      <span class="vl mono"><span id="km">0.00</span><small>KM</small></span>
+    </div>
+    <div class="stat fpsBox"><span class="lb">帧率</span><span class="vl mono"><span id="fps">60</span><small>FPS</small></span></div>
   </div>
   <div class="bl">
     <div class="gauge">
@@ -27,9 +35,8 @@
       <div class="ct"><span class="num mono" id="spd">0</span><span class="un">KM/H</span></div>
     </div>
   </div>
-  <div class="br" id="hint">W / S 油门·刹车　A / D 转向<br>C 视角（3 档）　SHIFT 冲刺　M 声音<br>贴边行驶积攒冲刺槽</div>
+  <div class="br" id="hint">← → / A D 转向　C 视角　M 声音　SHIFT 冲刺<br>车会自己往前开，不用踩油门</div>
 </div>
-
 
 <div id="flash"></div>
 <div id="boostLbl">BOOST</div>
@@ -37,19 +44,46 @@
 
 <div id="toast"><span id="toastT"></span><small id="toastS"></small></div>
 
-<div id="touch">
-  <div class="grp"><b data-k="left"></b><b data-k="right"></b></div>
-  <div class="grp"><b data-k="brake"></b><b data-k="gas"></b></div>
-</div>
-
 <div id="start">
   <div class="box">
     <h1>无尽公路</h1>
     <p class="en">ENDLESS ROAD</p>
     <div class="rule"></div>
-    <p>程序化生成的道路与风景，没有终点。<br/>开下去，地貌会自己换。</p>
-    <div class="go" id="goBtn">开 始 行 驶</div>
-    <p class="tips">贴边疾驰积攒冲刺槽　·　SHIFT 释放加速<br/>一路向前，地貌会自己换：十二种风景轮转</p>
+    <p>这条路没有终点，车会自己往前开。<br/>你只要左右滑动，带它看风景。</p>
+    <div class="go" id="goBtn">开 始 上 路</div>
+    <p class="tips">每穿过一片风景，就会收到一张明信片<br/>一共十二张，慢慢集</p>
+    <p class="saved" id="startSaved"></p>
+  </div>
+</div>
+
+<!-- 明信片 -->
+<div id="postcard" class="modal" aria-hidden="true">
+  <div class="pc">
+    <div class="pc-art" id="pcArt">
+      <div class="h2" id="pcH2"></div>
+      <div class="h1" id="pcH1"></div>
+      <div class="sun"></div>
+      <div class="pc-stamp" id="pcStamp">NO.01</div>
+      <div class="pc-title">
+        <span class="nm" id="pcName"></span>
+        <span class="tg" id="pcTag"></span>
+      </div>
+    </div>
+    <div class="pc-note" id="pcNote"></div>
+    <div class="pc-meta" id="pcMeta"></div>
+    <button class="pc-btn" id="pcClose" type="button">继续上路</button>
+  </div>
+</div>
+
+<!-- 明信片册 -->
+<div id="album" class="modal" aria-hidden="true">
+  <div class="al">
+    <div class="al-hd">
+      <span class="al-title">我的明信片册</span>
+      <span class="al-sub"><span id="alCount">0</span> / 12 · 最远 <span id="alBest">0.00</span> km</span>
+    </div>
+    <div class="al-grid" id="alGrid"></div>
+    <button class="pc-btn al-close" id="alClose" type="button">继续上路</button>
   </div>
 </div>
 

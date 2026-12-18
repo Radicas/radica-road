@@ -7,7 +7,7 @@ import { state } from './core/state';
 import { BIOME_LEN, BIOME_OFFSET, biomeAt, roadDX, roadDY, roadX, roadY, terrainY } from './world/path';
 import { mat } from './core/geom';
 import { SUN_DIR, hemi, sun } from './world/lights';
-import { cloudGroup, sky, skyMat, starMat, water, waterMat, whales } from './world/sky';
+import { CLOUD_M, cloudGroup, sky, skyMat, starMat, water, waterMat, whales } from './world/sky';
 import { audio, updateAudio } from './audio/engine';
 import { traffic, updateTraffic } from './vehicle/traffic';
 import { moteMat, motePos, motes } from './fx/particles';
@@ -15,11 +15,12 @@ import { headLights, lampGlow, lampPool, moonLight } from './vehicle/headlights'
 import { DUSK_B, DUSK_T, GROUND_D, GROUND_N, MOTE_N, NIGHT_B, NIGHT_T, SUN_COL_D, SUN_COL_S, WHITE_C, updatePlay } from './fx/wonders';
 import { car, wheels } from './vehicle/hero';
 import { cockpit, gaugeL, gaugeR } from './vehicle/cockpit';
-import { buildChunk, chunks, ensureChunks } from './world/chunk';
+import { RAINBOW_M, buildChunk, chunks, ensureChunks } from './world/chunk';
 import { keys, updateEggs } from './vehicle/eggs';
 import { onBiome } from './audio/radio';
 import { sfx } from './audio/sfx';
 import { el, showToast } from './ui/hud';
+import { awardBiome, initPostcards, noteDist, save as cardSave } from './ui/postcards';
 import * as THREE from 'three';
 import './style.css';
 
@@ -44,21 +45,31 @@ const camDir = new THREE.Vector3();
 const tmpC1 = new THREE.Color(), tmpC2 = new THREE.Color(), tmpC3 = new THREE.Color();
 
 let fpsAcc = performance.now(), fpsFrames = 0;
+let camReady = false;
 
 function tick(){
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
 
+  /* ---------- 暂停（明信片 / 明信片册）：世界静止，只保留渲染 ---------- */
+  if (state.paused){
+    updateAudio();
+    renderer.render(scene, camera);
+    return;
+  }
+
   /* ---------- 物理 ---------- */
-  const boostOn = keys.boost && state.boost > 0.02 && state.started;
+  // 巡航：车会自己往前走，不用踩油门；冲刺槽攒满后自动来一段小冲刺
+  const boostOn = (keys.boost || state.boost >= 0.999) && state.boost > 0.02 && state.started;
   if (boostOn && !state._boostPrev) sfx('boost');
   state._boostPrev = boostOn;
+  state.boosting = boostOn;
   if (boostOn) state.boost = Math.max(0, state.boost - dt * 0.52);
   const boost = boostOn ? 1.46 : 1.0;
   const targetMax = state.maxSpeed * boost;
   if (state.started){
-    if (keys.gas) state.speed += (31 * boost) * dt * (1 - state.speed / (targetMax + 8));
-    if (keys.brake) state.speed -= 42 * dt;
+    if (!keys.brake) state.speed += (31 * boost) * dt * (1 - state.speed / (targetMax + 8));
+    else state.speed -= 42 * dt;
   }
   // 阻力
   state.speed -= state.speed * 0.42 * dt;
@@ -66,23 +77,24 @@ function tick(){
   state.speed = clamp(state.speed, -8, targetMax);
   if (!state.started) state.speed *= 0.9;
 
-  // 转向
-  const steerIn = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+  // 转向：键盘（A/D、←/→）优先，其次触屏滑动
+  const keySteer = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+  const steerIn = keySteer !== 0 ? keySteer : (state.steerX || 0);
   const steerAgility = 4.6 + Math.min(state.speed, 45) * 0.13;
   const targetLatVel = steerIn * steerAgility * (0.6 + Math.min(Math.abs(state.speed) / 30, 1) * 0.9);
   state.latVel += (targetLatVel - state.latVel) * Math.min(1, dt * 7);
   state.lat += state.latVel * dt;
-  const latLimit = ROAD_HALF + 3.2;
+  const latLimit = ROAD_HALF - 0.1;   // 留在护栏以内（滑到底也只是贴着边，不会开到草地里穿护栏）
   if (Math.abs(state.lat) > latLimit){
     state.lat = clamp(state.lat, -latLimit, latLimit);
     state.latVel *= 0.3;
   }
 
-  // 出路面减速 + 颠簸
+  // 出路面：只是轻轻压一下速度 + 一点颠簸（不罚停）
   const offRoad = Math.max(0, Math.abs(state.lat) - ROAD_HALF);
   if (offRoad > 0 && state.speed > 0){
-    state.speed -= offRoad * 9 * dt;
-    state.shake = Math.min(1, (state.shake || 0) + dt * 3);
+    state.speed -= Math.min(offRoad, 3.2) * 4.6 * dt;
+    state.shake = Math.min(0.45, (state.shake || 0) + dt * 1.6);
     if (state.speed > 6) sfx('bump');
   } else {
     state.shake = Math.max(0, (state.shake || 0) - dt * 3);
@@ -123,13 +135,15 @@ function tick(){
   camDir.set(dx * inv, 0, -inv).normalize();
 
   const sideV = new THREE.Vector3(nxv, 0, nzv);
+  const narrow = camera.aspect < 0.8;
   if (state.camMode === 0){
-    // 追尾
+    // 追尾（手机竖屏：相机抬高、拉远，并跟随车速收一点，停着和开起来车的大小差不多）
+    const pBack = 10.2 - Math.min(Math.abs(state.speed), 36) * 0.075;
     camPosTarget.copy(carPos)
-      .addScaledVector(camDir, -5.4)
-      .add(new THREE.Vector3(0, 2.15, 0))
+      .addScaledVector(camDir, narrow ? -pBack : -5.4)
+      .add(new THREE.Vector3(0, narrow ? 2.95 : 2.15, 0))
       .addScaledVector(sideV, state.latVel * 0.09);
-    camLookTarget.copy(carPos).addScaledVector(camDir, 13).add(new THREE.Vector3(0, 0.92, 0));
+    camLookTarget.copy(carPos).addScaledVector(camDir, narrow ? 17 : 13).add(new THREE.Vector3(0, narrow ? 1.15 : 0.92, 0));
   } else if (state.camMode === 1){
     // 座舱（驾驶座眼位，含方向盘与仪表台）
     camPosTarget.copy(carPos)
@@ -150,8 +164,9 @@ function tick(){
       .add(new THREE.Vector3(0, -0.10, 0));
   }
 
-  const damp = 1 - Math.pow(0.0016, dt);
-  camera.position.lerp(camPosTarget, state.camMode === 0 ? damp : 1);
+  const damp = 1 - Math.pow(narrow ? 6e-7 : 0.0016, dt);   // 竖屏跟得更紧，车速变化时镜头不拖
+  camera.position.lerp(camPosTarget, !camReady ? 1 : (state.camMode === 0 ? damp : 1));
+  camReady = true;
   camera.lookAt(camLookTarget);
   if (state.camMode === 0) camera.rotateZ(-state.latVel * 0.006);
 
@@ -198,7 +213,7 @@ function tick(){
   const skyBot = skyMat.uniforms.uBot.value.copy(tmpC1).lerp(tmpC2, f);
 
   /* ---------- 昼夜循环 ---------- */
-  const cyc = (state.dist / 4400 + 0.17) % 1;
+  const cyc = state.nightForce != null ? state.nightForce : ((state.dist / 4400 + 0.17) % 1);
   const ang = cyc * Math.PI * 2;
   const sunEl = Math.sin(ang);
   SUN_DIR.set(Math.cos(ang) * 0.92, sunEl * 0.95 + 0.04, -0.55).normalize();
@@ -216,7 +231,7 @@ function tick(){
   scene.fog.far  = lerp(650, 530, nightW);
 
   hemi.color.copy(skyTop).lerp(WHITE_C, 0.45);
-  hemi.intensity = (0.85 + (1 - f) * 0.15) * (0.36 + 0.86 * dayAmt);
+  hemi.intensity = (0.85 + (1 - f) * 0.15) * (0.12 + 1.10 * dayAmt);
   hemi.groundColor.copy(GROUND_D).lerp(GROUND_N, nightW);
 
   sun.intensity = 2.15 * dayAmt;
@@ -261,8 +276,12 @@ function tick(){
   moteMat.opacity = 0.10 + nightW * 0.42;
   moteMat.size = 0.42 + nightW * 0.18;
 
+  CLOUD_M.color.setRGB(0.88, 0.92, 1.0).multiplyScalar(1 - nightW * 0.94);
+  const rbOn = nightW < 0.34;
+  for (const c of chunks.values()) for (const o of c.group.children) if (o.userData.rainbow) o.visible = rbOn;
+
   lampPool.visible = nightW > 0.02;
-  for (const p of lampPool.userData.segs) p.material.opacity = nightW * 0.6;
+  for (const p of lampPool.userData.segs) p.material.opacity = nightW * 0.30;
   lampPool.position.set(car.position.x, roadY(s), -s);
   for (const p of lampPool.userData.segs){
     const L = p.userData.off;
@@ -275,11 +294,12 @@ function tick(){
   beams.rotation.y = -Math.atan2(roadX(s + 40) - roadX(s), 40);
   beams.visible = nightW > 0.05;
   if (beams.visible){
-    for (const bm of beams.children) bm.material.opacity = nightW * bm.userData.op;
+    const bk = state.camMode === 1 ? 0.18 : 1;
+    for (const bm of beams.children) bm.material.opacity = nightW * bm.userData.op * bk;
   }
   lampGlow.userData.mat.opacity = nightW * 0.42;
   lampGlow.visible = nightW > 0.05;
-  for (const hl of headLights) hl.intensity = nightW * 260;
+  for (const hl of headLights) hl.intensity = nightW * 100 * (hl.userData.k || 1);
 
   const waterAmt = lerp(bp.a.water, bp.b.water, f);
   waterMat.opacity = waterAmt * 0.92;
@@ -288,12 +308,17 @@ function tick(){
   // 地貌提示
   const biomeIdx = Math.floor(s / BIOME_LEN) + (f > 0.5 ? 1 : 0);
   if (biomeIdx !== state.lastBiome){
+    const prev = state.lastBiome;
     state.lastBiome = biomeIdx;
     const cur = BIOMES[((biomeIdx + BIOME_OFFSET) % BIOMES.length + BIOMES.length) % BIOMES.length];
     el.bioName.textContent = cur.name;
     el.bioTag.textContent = cur.tag;
-    if (state.started) showToast(cur.name, cur.tag);
-    onBiome();
+    if (state.started){
+      showToast(cur.name, cur.tag);
+      onBiome();
+      // 穿过一片风景 → 收到刚离开那一片的明信片（已收过就不打扰）
+      if (prev >= 0 && biomeIdx > prev) awardBiome(prev + BIOME_OFFSET);
+    }
   }
 
   /* ---------- 分块 ---------- */
@@ -308,6 +333,7 @@ function tick(){
   el.spd.textContent = Math.round(kmh);
   el.km.textContent = (state.dist / 1000).toFixed(2);
   el.ring.style.setProperty('--p', (Math.min(kmh / 260, 1) * 270).toFixed(1) + 'deg');
+  noteDist(state.dist);
 
   fpsFrames++;
   const nowMs = performance.now();
@@ -342,16 +368,13 @@ function applyViewport(){
 applyViewport();
 window.addEventListener('resize', applyViewport);
 
-// 触摸设备显示虚拟按键
-if ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0){
-  const t = document.getElementById('touch');
-  t.style.display = 'flex';
-}
+// 明信片（存档 / 收集册）
+initPostcards();
 
 // 预生成前几块
 for (let i = 0; i < 3; i++) buildChunk(i);
 tick();
 
 // 暴露调试接口
-window.__road = { state, chunks, buildChunk, roadX, terrainY, renderer, scene, traffic };
+window.__road = { state, chunks, buildChunk, roadX, terrainY, renderer, scene, camera, car, traffic, cloudGroup, CLOUD_M, RAINBOW_M, save: cardSave };
 window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });

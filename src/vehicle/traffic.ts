@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { roadDX, roadX, roadY } from '../world/path';
+import { roadDX, roadDY, roadX, roadY } from '../world/path';
 import { mat } from '../core/geom';
 import { wheels } from './hero';
 import { sfx } from '../audio/sfx';
@@ -416,22 +416,24 @@ export function updateTraffic(dt){
     const m = v.mesh;
     const cx = roadX(v.s), dx = roadDX(v.s);
     const inv = 1 / Math.sqrt(1 + dx * dx);
-    m.position.set(cx + inv * v.lat, roadY(v.s) + 0.02, -v.s + dx * inv * v.lat);
-    m.rotation.y = Math.atan2(-dx, 1) + (v.dir < 0 ? Math.PI : 0) + (v.hit > 0 ? (v.hit - 1.1) * 0.7 : 0);
+    /* 贴合路面：高度对齐路面上表面，并按坡度俯仰（逆向车取反），避免车头悬空/车尾陷地 */
+    const slope = roadDY(v.s) * v.dir;
+    m.position.set(cx + inv * v.lat, roadY(v.s) + 0.06, -v.s + dx * inv * v.lat);
+    m.rotation.set(Math.atan(slope) * 0.96, Math.atan2(-dx, 1) + (v.dir < 0 ? Math.PI : 0) + (v.hit > 0 ? (v.hit - 1.1) * 0.7 : 0), 0, 'YXZ');
     const wh = m.userData.wheels;
     const spin = v.spd * dt * (v.dir < 0 ? 1 : -1) * 0.9;
     if (wh && wh.isInstancedMesh){ wh.userData.spin += spin; syncWheels(wh); }
     else if (wh) for (const w of wh) w.rotation.x += spin;
 
-    /* 碰撞 */
+    /* 碰一下：只轻轻顿一顿、不会被罚停，也没有失败 */
     if (Math.abs(rel) < 3.0 && Math.abs(v.lat - plat) < 1.55 && state.speed > 2 && state.hitCd <= 0){
-      state.hitCd = 1.1;
-      state.speed *= 0.42;
-      state.latVel += (plat < v.lat ? -1 : 1) * 6;
-      state.shake = 1;
+      state.hitCd = 1.3;
+      state.speed *= 0.86;
+      state.latVel += (plat < v.lat ? -1 : 1) * 3.2;
+      state.shake = Math.min(0.5, (state.shake || 0) + 0.32);
       if (typeof sfx === 'function') sfx('bump');
       v.hit = 1.1;
-      showToast('撞车了', '慢一点');
+      showToast('哎呀，蹭到车啦～', '没关系，接着开');
     }
   }
 }

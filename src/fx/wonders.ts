@@ -166,7 +166,7 @@ export function updatePlay(dt, tsec){
   /* --- HUD --- */
   if (el.boostFill){
     el.boostFill.style.width = (state.boost * 100).toFixed(1) + '%';
-    el.boostWrap.classList.toggle('act', keys.boost && state.boost > 0.02);
+    el.boostWrap.classList.toggle('act', !!state.boosting);
   }
 }
 

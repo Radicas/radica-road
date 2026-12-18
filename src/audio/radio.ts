@@ -38,8 +38,8 @@ export function initMusic(){
     '-webkit-tap-highlight-color:transparent;transition:.18s}' +
     '#musBar button:hover{background:rgba(34,46,64,.72);border-color:rgba(255,255,255,.52)}' +
     '#musBar button.off{opacity:.35}' +
-    '@media (pointer:coarse){#musBar{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));left:12px}' +
-    '#musBar button{width:40px;height:40px}}';
+    '@media (pointer:coarse){#musBar{left:auto;right:10px;top:50%;bottom:auto;transform:translateY(-50%);gap:6px}' +
+    '#musBar button{width:38px;height:38px;opacity:.8}}';
   document.head.appendChild(st);
 
   const bar = document.createElement('div');

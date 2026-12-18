@@ -1,5 +1,6 @@
 // @ts-nocheck
-import { biomeAt, groundY, roadDX, roadX, roadY, terrainY } from './path';
+import { BIOME_LEN, biomeAt, groundY, roadDX, roadX, roadY, terrainY } from './path';
+import { NOTE_SIGN, noteFor } from '../core/notes';
 import { Builder, C, TPL, mat } from '../core/geom';
 import { sky, water } from './sky';
 import { M } from '../core/materials';
@@ -560,7 +561,9 @@ export function buildChunk(ci){
   }
 
   /* ---------- 巨型地标 ---------- */
-  addLandmarks(b, s0, ci, rng);
+  addLandmarks(b, s0, ci, rng, group);
+  /* ---------- 路边留言牌（写给你的话） ---------- */
+  addNoteSign(b, s0, ci, rng, group);
 
   const pg = b.build();
   if (pg){
@@ -574,7 +577,9 @@ export function buildChunk(ci){
   chunks.set(ci, { group, s0 });
 }
 
-export function addLandmarks(b, s0, ci, rng){
+export const RAINBOW_M = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+
+export function addLandmarks(b, s0, ci, rng, group){
   const kind = ((ci % 4) + 4) % 4;
   const cm = new THREE.Color();
 
@@ -605,11 +610,15 @@ export function addLandmarks(b, s0, ci, rng){
     const s = s0 + 60;
     const cx = roadX(s), cy = roadY(s), cz = -s;
     const RA = [0xe8443a, 0xf2913c, 0xf0d24a, 0x54b95c, 0x3f86d6, 0x4048ae, 0x8d4bb2];
+    const rb = new Builder();
     for (let i = 0; i < 7; i++){
       cm.setHex(RA[i]);
       const R = 54 - i * 2.3;
-      b.add(TPL.arc, mat(cx, cy + 2, cz, 0, R, R, R), cm, 0.02);
+      rb.add(TPL.arc, mat(cx, cy + 2, cz, 0, R, R, R), cm, 0.02);
     }
+    const rm = new THREE.Mesh(rb.build(), RAINBOW_M);
+    rm.userData.rainbow = true;
+    if (group) group.add(rm);
   } else if (kind === 2){
     // 巨型石像
     const s = s0 + 62;
@@ -632,6 +641,79 @@ export function addLandmarks(b, s0, ci, rng){
     cm.setHex(0xc0b49f);
     b.add(TPL.box, mat(lx, gy + 77, lz, 0, 23, 5, 20), cm, 0.07);
   }
+}
+
+/* =========================================================
+   路边留言牌：每 2 个 chunk（≈240m）一块，左右交替
+   木牌 + 一张手写便签，内容来自 src/core/notes.ts
+   ========================================================= */
+const NOTE_MATS = new Map();
+function noteMaterial(text){
+  let m = NOTE_MATS.get(text);
+  if (m) return m;
+  const cw = 640, ch = 280;
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d');
+  // 米色纸面
+  g.fillStyle = '#f7efe0';
+  g.fillRect(0, 0, cw, ch);
+  // 细边框
+  g.strokeStyle = '#c9b89b'; g.lineWidth = 6;
+  g.strokeRect(12, 12, cw - 24, ch - 24);
+  // 正文：按宽度自动断行
+  const fontMain = '600 52px "Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",serif';
+  g.font = fontMain; g.fillStyle = '#4a4038';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const maxW = cw - 84;
+  const lines = [];
+  let cur = '';
+  for (const ch2 of text){
+    if (g.measureText(cur + ch2).width > maxW && cur.length){ lines.push(cur); cur = ch2; }
+    else cur += ch2;
+  }
+  if (cur) lines.push(cur);
+  while (lines.length > 2){
+    const last = lines.pop();
+    lines[lines.length - 1] += last;
+  }
+  const lh = 66;
+  const y0 = (ch - 54) / 2 - (lines.length - 1) * lh / 2 + 4;
+  lines.forEach((ln, i) => g.fillText(ln, cw / 2, y0 + i * lh));
+  // 落款
+  g.font = '500 26px "Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",serif';
+  g.fillStyle = '#9b8a73';
+  g.textAlign = 'right';
+  g.fillText(NOTE_SIGN, cw - 34, ch - 34);
+  // 左上角一颗小图钉
+  g.fillStyle = '#d9643f';
+  g.beginPath(); g.arc(34, 34, 9, 0, 6.283); g.fill();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  m = new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22 });
+  NOTE_MATS.set(text, m);
+  return m;
+}
+
+export function addNoteSign(b, s0, ci, rng, group){
+  if (((ci % 2) + 2) % 2 !== 0) return;
+  const s = s0 + 44 + rng() * 34;
+  const side = ((ci / 2) % 2 === 0) ? 1 : -1;
+  const lat = side * (ROAD_HALF + 3.5);
+  const x = roadX(s) + lat * 0.985;
+  const z = -s;
+  const y0 = roadY(s) - 0.1;
+  // 木牌：两根立柱 + 背板（并入静态合批）
+  b.add(TPL.cyl, mat(x - 1.7, y0 + 1.6, z - 0.14, 0, 0.09, 3.4, 0.09), C.wood, 0.05);
+  b.add(TPL.cyl, mat(x + 1.7, y0 + 1.6, z - 0.14, 0, 0.09, 3.4, 0.09), C.wood, 0.05);
+  b.add(TPL.box, mat(x, y0 + 3.42, z - 0.12, 0, 4.5, 2.04, 0.12), C.wood, 0.04);
+  // 便签纸（独立贴图，正面朝向来车方向 +z）
+  const geo = new THREE.PlaneGeometry(4.24, 1.86);
+  const pm = new THREE.Mesh(geo, noteMaterial(noteFor(Math.floor(s / BIOME_LEN))));
+  pm.position.set(x, y0 + 3.42, z - 0.05);
+  if (group) group.add(pm);
 }
 
 export function disposeChunk(ci){

@@ -15,9 +15,9 @@ export let lampPool, headLights = [], lampGlow = null;
   const d = img.data;
   for (let y = 0; y < H; y++){
     const u = 1 - y / (H - 1);          // 1 = 近端
-    const halfW = 48 + (1 - u) * 84;
-    const dist = 4 + (1 - u) * 78;
-    const along = Math.exp(-(dist - 4) / 52) * Math.min(1, (dist - 3.0) / 2.0) * Math.min(1, (1 - u) / 0.10);
+    const halfW = 46 + (1 - u) * 88;
+    const dist = 4 + (1 - u) * 84;
+    const along = Math.exp(-(dist - 4) / 34) * Math.min(1, (dist - 3.0) / 2.0);
     for (let x = 0; x < W; x++){
       const dx = Math.abs(x - W / 2 + 0.5) / halfW;
       if (dx > 1.35) continue;
@@ -37,21 +37,19 @@ export let lampPool, headLights = [], lampGlow = null;
 
   lampPool = new THREE.Group();
   lampPool.userData.segs = [];
-  const SEGS = [[17.5, 2 / 3], [43.5, 1 / 3], [69.5, 0.0]];
-  for (const sx of [-1, 1]){
-    for (const [off, vy] of SEGS){
-      const tx = baseTex.clone();
-      tx.needsUpdate = true;
-      tx.offset.set(0, vy);
-      tx.repeat.set(1, 1 / 3);
-      const mt = new THREE.MeshBasicMaterial({ map: tx, transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, fog: false });
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(16, 26), mt);
-      p.rotation.x = -Math.PI / 2;
-      p.userData.off = off; p.userData.sx = sx;
-      lampPool.add(p);
-      lampPool.userData.segs.push(p);
-    }
+  /* 单块连续光斑：4~46 米一体，避免分段接缝出现横向明暗带 */
+  {
+    const tx = baseTex.clone();
+    tx.needsUpdate = true;
+    tx.offset.set(0, 0.52);
+    tx.repeat.set(1, 0.48);
+    const mt = new THREE.MeshBasicMaterial({ map: tx, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, fog: false });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(19, 44), mt);
+    p.rotation.x = -Math.PI / 2;
+    p.userData.off = 25; p.userData.sx = 0;
+    lampPool.add(p);
+    lampPool.userData.segs.push(p);
   }
   lampPool.frustumCulled = false;
   scene.add(lampPool);

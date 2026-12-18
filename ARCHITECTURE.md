@@ -50,7 +50,17 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 | 新地标 | `world/chunk.ts` 的巨型地标段 |
 | 新电台曲目 | `audio/radio.ts` 的 `RADIO` 数组 |
 | 新 HUD 元素 | `ui/hud.ts` + `src/style.css` |
+| 明信片寄语 / 路边留言牌文案 | `core/notes.ts`（12 条，和地貌一一对应） |
 | 调手感 / 尺度 | `core/config.ts`、`core/state.ts` |
+
+## 给手机休闲玩家做的适配（`ui/postcards.ts` 等）
+
+- **不用踩油门**：`game.ts` 自动加速；竖屏时相机略抬高拉远、追随更紧，停着和开起来车的大小差不多。
+- **一根手指**：`audio/sfx.ts` 在 canvas 上监听滑动（相对按下点的横向位移 → `state.steerX`），无虚拟按键；两侧夹在护栏以内（`latLimit = ROAD_HALF - 0.1`）。
+- **没有失败**：撞车只 `speed*0.86` + 轻震 + 提示文案，1.3s 冷却。
+- **过关奖励**：穿过一片地貌（`biomeIdx` 递增）→ 把上一片地貌的明信片奖励给玩家；已收过不打扰。`state.paused` 冻结世界。
+- **存档**：`localStorage["radica_road_save_v1"] = { cards: {biomeIdx: ts}, bestDist }`。
+- **留言牌**：`world/chunk.ts` 的 `addNoteSign()`，每 2 个 chunk 一块，Canvas 贴图按文案缓存材质。
 
 ## 约定
 

@@ -72,27 +72,51 @@ window.addEventListener('keyup', (e) => {
   if (k === 'ShiftLeft' || k === 'ShiftRight') keys.boost = false;
 });
 
-// 触屏
-document.querySelectorAll('#touch b').forEach(el => {
-  const k = el.dataset.k;
-  const map = { left: 'left', right: 'right', gas: 'gas', brake: 'brake' };
-  const set = (v) => { keys[map[k]] = v; };
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
-  el.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    try { el.setPointerCapture(e.pointerId); } catch (_) {}
-    el.classList.add('on');
-    set(true);
+// 触屏：按住屏幕左右滑动来转向（相对按下位置的横向位移），一根手指就够
+(() => {
+  const dead = () => Math.max(12, window.innerWidth * 0.028);   // 死区
+  const full = () => Math.max(54, window.innerWidth * 0.13);    // 打满方向所需的滑动距离
+  const apply = (x) => {
+    const dx = x - sx0;
+    const d = dead(), f = Math.max(full(), d + 12);
+    let v = 0;
+    if (dx > d) v = Math.min(1, (dx - d) / (f - d));
+    else if (dx < -d) v = -Math.min(1, (-dx - d) / (f - d));
+    state.steerX = v;
+  };
+  let pid = null, sx0 = 0;
+  const down = (id, x) => {
+    if (pid !== null) return;
+    pid = id; sx0 = x; state.steerX = 0;
     if (!state.started) startGame();
-  });
-  const off = () => { el.classList.remove('on'); set(false); };
-  el.addEventListener('pointerup', off);
-  el.addEventListener('pointercancel', off);
-  el.addEventListener('lostpointercapture', off);
-});
-canvas.addEventListener('pointerdown', () => { if (!state.started) startGame(); });
+  };
+  const move = (id, x) => { if (id === pid) apply(x); };
+  const up = (id) => { if (id === pid){ pid = null; state.steerX = 0; } };
+
+  if (window.PointerEvent){
+    canvas.addEventListener('pointerdown', (e) => {
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      down(e.pointerId, e.clientX);
+    });
+    canvas.addEventListener('pointermove', (e) => move(e.pointerId, e.clientX));
+    canvas.addEventListener('pointerup', (e) => up(e.pointerId));
+    canvas.addEventListener('pointercancel', (e) => up(e.pointerId));
+    canvas.addEventListener('lostpointercapture', (e) => up(e.pointerId));
+    // 手指在弹层上抬起 / 被系统打断时，也要松掉方向（否则车会一直偏着开）
+    window.addEventListener('pointerup', (e) => up(e.pointerId));
+    window.addEventListener('pointercancel', (e) => up(e.pointerId));
+  } else {
+    // 老内核兜底
+    canvas.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; if (t) down(t.identifier, t.clientX); }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) move(t.identifier, t.clientX); }, { passive: true });
+    canvas.addEventListener('touchend', (e) => { for (const t of e.changedTouches) up(t.identifier); }, { passive: true });
+    canvas.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) up(t.identifier); }, { passive: true });
+  }
+  window.addEventListener('blur', () => { pid = null; state.steerX = 0; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden){ pid = null; state.steerX = 0; } });
+})();
+
 // 手机端长按不弹菜单 / 不选中文字
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('selectstart', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());
-

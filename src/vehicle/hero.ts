@@ -9,16 +9,23 @@ import * as THREE from 'three';
    ========================================================= */
 export const car = new THREE.Group();
 car.add(lampGlow);
-/* 真实聚光：夜间照亮路面与两侧景物 */
+/* 真实聚光：窄强照路面 + 宽弱过渡到远景，纯光照不出贴图痕迹 */
 for (const sx of [-1, 1]){
-  const sl = new THREE.SpotLight(0xfff0d2, 0, 110, 0.52, 0.86, 1.0);
-  sl.position.set(sx * 0.72, 0.74, -2.2);
-  const tg = new THREE.Object3D();
-  tg.position.set(sx * 0.72, -5.2, -42);
-  car.add(tg);
-  sl.target = tg;
-  car.add(sl);
-  headLights.push(sl);
+  const near = new THREE.SpotLight(0xfff6e2, 0, 90, 0.30, 0.42, 0.0);
+  near.position.set(sx * 0.72, 0.78, -2.2);
+  const tn = new THREE.Object3D();
+  tn.position.set(sx * 0.72, -1.9, -34);
+  car.add(tn); near.target = tn; car.add(near);
+  near.userData.k = 2.6;
+  headLights.push(near);
+
+  const far = new THREE.SpotLight(0xfff0d2, 0, 130, 0.78, 0.90, 0.0);
+  far.position.set(sx * 0.72, 0.78, -2.2);
+  const tf = new THREE.Object3D();
+  tf.position.set(sx * 0.72, -7.5, -60);
+  car.add(tf); far.target = tf; car.add(far);
+  far.userData.k = 0.55;
+  headLights.push(far);
 }
 export const wheels = [];
 window.__wheels = wheels;

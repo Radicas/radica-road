@@ -23,6 +23,12 @@ export interface GameState {
   eggT: number;
   muted: boolean;
   nightAmt: number;
+  /** 明信片弹出 / 明信片册打开时暂停世界 */
+  paused: boolean;
+  /** 触屏滑动转向量：-1（左）~ 0（回正）~ 1（右） */
+  steerX: number;
+  /** 本帧是否正在冲刺（HUD 高亮用） */
+  boosting: boolean;
   [extra: string]: any;
 }
 
@@ -39,5 +45,6 @@ export const state: GameState = {
   toastTimer: 0,
   fps: 60,
   shake: 0,
-  combo: 0, bestCombo: 0, score: 0, boost: 0.4, warpCd: 0, prevDist: 0, flashA: 0, hitCd: 0, eggT: 55, muted: false, nightAmt: 0
+  combo: 0, bestCombo: 0, score: 0, boost: 0.4, warpCd: 0, prevDist: 0, flashA: 0, hitCd: 0, eggT: 55, muted: false, nightAmt: 0,
+  paused: false, steerX: 0, boosting: false
 };

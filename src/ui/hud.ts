@@ -23,6 +23,10 @@ export const el = {
   flash: document.getElementById('flash')
 };
 
+export const TOUCH = (() => {
+  try { return window.matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window); } catch (e) { return false; }
+})();
+
 export function startGame(){
   if (state.started) return;
   state.started = true;
@@ -32,10 +36,13 @@ export function startGame(){
   if (!curTune && tunes.length) playTune(0);
   el.start.classList.add('gone');
   setTimeout(() => { el.start.style.display = 'none'; }, 1200);
-  setTimeout(() => { el.hint.style.opacity = '0.25'; }, 7000);
-  setTimeout(() => { if (tunes.length && tunes[0].by && tunes[0].by.indexOf('CC0') >= 0) showToast('点 + 可以放你自己的歌', 'MUSIC'); }, 5200);
+  if (el.hint) setTimeout(() => { el.hint.style.opacity = '0.25'; }, 7000);
+  setTimeout(() => { showToast(TOUCH ? '按住屏幕 左右滑动' : '← → 或 A D 转向', '车会自己往前开'); }, 1400);
+  setTimeout(() => { if (tunes.length && tunes[0].by && tunes[0].by.indexOf('CC0') >= 0) showToast('点 + 可以放你自己的歌', 'MUSIC'); }, 12000);
 }
 el.goBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+// 整块开场层点哪都能开始
+el.start.addEventListener('click', () => startGame());
 
 export function showToast(name, tag){
   el.toastT.textContent = name;

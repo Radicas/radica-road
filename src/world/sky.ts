@@ -49,6 +49,7 @@ water.frustumCulled = false;
 scene.add(water);
 
 /* ---------- 云 ---------- */
+export const CLOUD_M = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.93 });
 export const cloudGroup = new THREE.Group();
 cloudGroup.frustumCulled = false;
 (() => {
@@ -69,7 +70,7 @@ cloudGroup.frustumCulled = false;
     }
   }
   const g = b.build();
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.93 }));
+  const m = new THREE.Mesh(g, CLOUD_M);
   m.renderOrder = -1;
   cloudGroup.add(m);
   scene.add(cloudGroup);
