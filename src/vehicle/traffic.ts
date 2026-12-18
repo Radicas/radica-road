@@ -509,15 +509,13 @@ export function updateTraffic(dt){
     if (wh && wh.isInstancedMesh){ wh.userData.spin += spin; syncWheels(wh); }
     else if (wh) for (const w of wh) w.rotation.x += spin;
 
-    /* 碰一下：只轻轻顿一顿、不会被罚停，也没有失败 */
-    if (Math.abs(rel) < 3.0 && Math.abs(v.lat - plat) < 1.55 && state.speed > 2 && state.hitCd <= 0){
-      state.hitCd = 1.3;
+    /* 碰一下：掉一颗心（hitHeart 负责 1.6s 无敌、红屏、抖屏、音效和提示） */
+    if (Math.abs(rel) < 3.0 && Math.abs(v.lat - plat) < 1.55 && state.speed > 2 && state.hitCd <= 0 && !(state.stalled > 0)){
       state.speed *= 0.86;
       state.latVel += (plat < v.lat ? -1 : 1) * 3.2;
-      state.shake = Math.min(0.5, (state.shake || 0) + 0.32);
-      if (typeof sfx === 'function') sfx('bump');
       v.hit = 1.1;
-      showToast('哎呀，蹭到车啦～', '没关系，接着开');
+      state.hitCd = 1.6;
+      state.crashPending = (state.crashPending || 0) + 1;   // 由 hearts.updateHearts 统一结算掉心、红屏、音效与提示
     }
   }
 }

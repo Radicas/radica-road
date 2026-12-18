@@ -10,6 +10,7 @@ import { canvas } from '../core/refs';
 
 /* ---------- 一次性音效 ---------- */
 export let lastSfx = 0;
+let lastNear = 0;
 export function sfx(kind){
   if (!audio || state.muted) return;
   const ctx = audio.ctx, t = ctx.currentTime;
@@ -40,6 +41,46 @@ export function sfx(kind){
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     o.connect(g); g.connect(audio.master);
     o.start(t); o.stop(t + 0.26);
+  } else if (kind === 'heart' && t - lastSfx > 0.06){
+    lastSfx = t;
+    // 回心：温柔的三连上行铃音 C6-E6-G6
+    [1046.5, 1318.5, 1568].forEach((hz, i) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(hz, t + i * 0.075);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + i * 0.075);
+      g.gain.exponentialRampToValueAtTime(0.075, t + i * 0.075 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.075 + 0.42);
+      o.connect(g); g.connect(audio.master);
+      o.start(t + i * 0.075); o.stop(t + i * 0.075 + 0.45);
+    });
+  } else if (kind === 'hurt'){
+    // 掉心：短促下坠 + 闷响
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(330, t);
+    o.frequency.exponentialRampToValueAtTime(82, t + 0.28);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(g); g.connect(audio.master);
+    o.start(t); o.stop(t + 0.36);
+  } else if (kind === 'near' && t - (lastNear || 0) > 0.12){
+    lastNear = t;
+    // 擦肩：轻巧的破风“嗖”一下
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(980, t + 0.09);
+    o.frequency.exponentialRampToValueAtTime(620, t + 0.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(audio.master);
+    o.start(t); o.stop(t + 0.24);
   }
 }
 

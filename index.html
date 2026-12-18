@@ -14,10 +14,14 @@
 <div id="vig"></div>
 
 <div class="hud">
-  <div class="tl bio">
-    <span class="n" id="bioName">青草原野</span>
-    <span class="t" id="bioTag">平原 · 野花 · 农舍</span>
-    <span class="bar"></span>
+  <div class="tl">
+    <div class="hearts" id="hearts" aria-label="生命值"></div>
+    <div class="safeBar" aria-hidden="true"><i id="safeFill"></i></div>
+    <div class="bio">
+      <span class="n" id="bioName">青草原野</span>
+      <span class="t" id="bioTag">平原 · 野花 · 农舍</span>
+      <span class="bar"></span>
+    </div>
   </div>
   <div class="tr">
     <button id="albumBtn" class="chip" type="button" aria-label="我的明信片册">
@@ -48,6 +52,9 @@
 </div>
 
 <div id="flash"></div>
+<div id="lowhp"></div>
+<div id="ping"><b id="pingT"></b><small id="pingS"></small></div>
+<div id="combo"><b id="comboN">×2</b><span>擦肩连击</span></div>
 <div id="boostLbl">BOOST</div>
 <div id="boostWrap"><div id="boostFill"></div></div>
 
@@ -61,6 +68,7 @@
     <p>这条路没有终点，车会自己往前开。<br/>你只要左右打方向，带它看风景。</p>
     <div class="go" id="goBtn">开 始 上 路</div>
     <p class="tips">每穿过一片风景，就会收到一张明信片<br/>一共十二张，慢慢集</p>
+    <p class="tips heartTip">撞车 −1 ♥ ｜ 安全驾驶、擦肩超车、捡小红心都能加 ♥</p>
     <p class="saved" id="startSaved"></p>
   </div>
 </div>

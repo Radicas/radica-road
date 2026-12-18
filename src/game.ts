@@ -23,6 +23,7 @@ import { el, showToast } from './ui/hud';
 import { awardBiome, initPostcards, noteDist, save as cardSave } from './ui/postcards';
 import * as THREE from 'three';
 import './style.css';
+import { gainHeart, resetRunHearts, updateHearts } from './fx/hearts';
 
 
 /* =========================================================
@@ -59,17 +60,30 @@ function tick(){
   }
 
   /* ---------- 物理 ---------- */
+  // 抛锚休整（生命归零）：车慢慢停下，2.6 秒后回满 3 颗心重新出发，里程保留
+  const stalled = (state.stalled || 0) > 0;
+  if (stalled){
+    state.stalled -= dt;
+    if (state.stalled <= 0){
+      state.stalled = 0;
+      resetRunHearts();
+      state.hitCd = Math.max(state.hitCd || 0, 2.4);
+      showToast('重新出发！', '生命值已回满 ♥♥♥');
+    }
+  }
   // 巡航：车会自己往前走，不用踩油门；冲刺槽攒满后自动来一段小冲刺
-  const boostOn = (keys.boost || state.boost >= 0.999) && state.boost > 0.02 && state.started;
+  const boostOn = !stalled && (keys.boost || state.boost >= 0.999) && state.boost > 0.02 && state.started;
   if (boostOn && !state._boostPrev) sfx('boost');
   state._boostPrev = boostOn;
   state.boosting = boostOn;
   if (boostOn) state.boost = Math.max(0, state.boost - dt * 0.52);
   const boost = boostOn ? 1.46 : 1.0;
   const targetMax = state.maxSpeed * boost;
-  if (state.started){
+  if (state.started && !stalled){
     if (!keys.brake) state.speed += (31 * boost) * dt * (1 - state.speed / (targetMax + 8));
     else state.speed -= 42 * dt;
+  } else if (stalled){
+    state.speed *= Math.max(0, 1 - dt * 2.4);   // 抛锚：缓缓滑停
   }
   // 阻力
   state.speed -= state.speed * 0.42 * dt;
@@ -77,9 +91,9 @@ function tick(){
   state.speed = clamp(state.speed, -8, targetMax);
   if (!state.started) state.speed *= 0.9;
 
-  // 转向：键盘（A/D、←/→）优先，其次触屏滑动
-  const keySteer = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
-  const steerIn = keySteer !== 0 ? keySteer : (state.steerX || 0);
+  // 转向：键盘（A/D、←/→）或手机 ◀ ▶ 按钮
+  const keySteer = stalled ? 0 : ((keys.left ? -1 : 0) + (keys.right ? 1 : 0));
+  const steerIn = stalled ? 0 : (keySteer !== 0 ? keySteer : (state.steerX || 0));
   const steerAgility = 4.6 + Math.min(state.speed, 45) * 0.13;
   const targetLatVel = steerIn * steerAgility * (0.6 + Math.min(Math.abs(state.speed) / 30, 1) * 0.9);
   state.latVel += (targetLatVel - state.latVel) * Math.min(1, dt * 7);
@@ -122,6 +136,7 @@ function tick(){
   if (state.hitCd > 0) state.hitCd -= dt;
   updateTraffic(dt);
   updateEggs(dt);
+  updateHearts(dt, performance.now() * 0.001, traffic);
   car.rotateZ(-state.latVel * 0.012);
 
   for (const w of wheels){
@@ -317,7 +332,7 @@ function tick(){
       showToast(cur.name, cur.tag);
       onBiome();
       // 穿过一片风景 → 收到刚离开那一片的明信片（已收过就不打扰）
-      if (prev >= 0 && biomeIdx > prev) awardBiome(prev + BIOME_OFFSET);
+      if (prev >= 0 && biomeIdx > prev && awardBiome(prev + BIOME_OFFSET)) gainHeart(1, '新明信片');
     }
   }
 

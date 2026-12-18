@@ -21,6 +21,7 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 | `src/vehicle/hero.ts` | 220 | 主角车建模 |
 | `src/audio/radio.ts` | 201 | 在线电台 + 本地导入 |
 | `src/fx/wonders.ts` | 183 | 流星雨 / 极光 / 巨月 / 蜂群 |
+| `src/fx/hearts.ts` | 330 | 生命值（♥ 3~10 颗）：撞车 −1 / 1.6s 无敌；安全驾驶 1400m、新明信片、小红心拾取、擦肩 5 连击回心；抛锚休整 |
 | `src/world/sky.ts` | 146 | 天空 / 云 / 星空 / 鲸鱼 / 海面 |
 | `src/vehicle/headlights.ts` | 125 | 夜间车灯：光斑 + 光锥 + 聚光 |
 | `src/core/geom.ts` | 115 | 超椭圆放样、模板几何、合并器 |
