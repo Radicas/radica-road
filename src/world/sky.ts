@@ -54,19 +54,40 @@ export const cloudGroup = new THREE.Group();
 cloudGroup.frustumCulled = false;
 (() => {
   const b = new Builder();
-  const cc = new THREE.Color(0xffffff), cd = new THREE.Color(0xe3eefa);
+  const cTop = new THREE.Color(0xffffff), cMid = new THREE.Color(0xf1f7ff), cBot = new THREE.Color(0xd3e3f3);
   const rng = mulberry32(99173);
-  for (let i = 0; i < 16; i++){
-    const a = rng() * Math.PI * 2, r = 460 + rng() * 900;
+  for (let i = 0; i < 30; i++){
+    const a = rng() * Math.PI * 2, r = 420 + rng() * 900;
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
-    const cy = 150 + rng() * 190;
-    const n = 5 + Math.floor(rng() * 4);
-    for (let k = 0; k < n; k++){
-      const sc = 22 + rng() * 30;
-      b.add(TPL.ico,
-        mat(cx + (rng() - 0.5) * 120, cy + (rng() - 0.5) * 16, cz + (rng() - 0.5) * 90,
-            rng() * 6.28, sc, sc * 0.26, sc * 0.75),
-        k % 2 ? cc : cd, 0.03);
+    const cy = 145 + rng() * 205;
+    const W = 105 + rng() * 130;                // 云团总宽
+    const A = rng() * Math.PI * 2;
+    const ca = Math.cos(A), sa = Math.sin(A);
+    const put = (u, y, v, sc, sq, col) => {
+      b.add(TPL.ico1,
+        mat(cx + u * ca - v * sa, cy + y, cz + u * sa + v * ca,
+            rng() * 6.28, sc * 1.22, sc * sq, sc * 0.86),
+        col, 0.035);
+    };
+    // 云底：一排偏平的小云团，蓝灰色，压出水平底边
+    const nb = 4 + Math.floor(rng() * 2);
+    for (let k = 0; k < nb; k++){
+      const t = (k / (nb - 1)) * 2 - 1;
+      const sc = W * (0.135 + rng() * 0.05) * (1 - Math.abs(t) * 0.35);
+      put(t * W * 0.34, -sc * 0.10 + rng() * 0.02 * W, (rng() - 0.5) * W * 0.09, sc, 0.52, cBot);
+    }
+    // 云身：中间鼓起的云团，接近纯白
+    const nm = 4 + Math.floor(rng() * 3);
+    for (let k = 0; k < nm; k++){
+      const t = rng() * 2 - 1;
+      const sc = W * (0.16 + rng() * 0.08) * (1 - Math.abs(t) * 0.30);
+      put(t * W * 0.30, W * (0.05 + rng() * 0.10), (rng() - 0.5) * W * 0.13, sc, 0.66, cMid);
+    }
+    // 云峰：顶上几团更亮的小云，拉高剪影
+    const nt = 2 + Math.floor(rng() * 2);
+    for (let k = 0; k < nt; k++){
+      const sc = W * (0.13 + rng() * 0.07);
+      put((rng() - 0.5) * W * 0.34, W * (0.16 + rng() * 0.10), (rng() - 0.5) * W * 0.09, sc, 0.74, cTop);
     }
   }
   const g = b.build();

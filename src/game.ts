@@ -16,7 +16,7 @@ import { DUSK_B, DUSK_T, GROUND_D, GROUND_N, MOTE_N, NIGHT_B, NIGHT_T, SUN_COL_D
 import { car, wheels } from './vehicle/hero';
 import { cockpit, gaugeL, gaugeR } from './vehicle/cockpit';
 import { RAINBOW_M, buildChunk, chunks, ensureChunks } from './world/chunk';
-import { keys, updateEggs } from './vehicle/eggs';
+import { keys, updateEggs, startEgg, eggGroup, egg } from './vehicle/eggs';
 import { onBiome } from './audio/radio';
 import { sfx } from './audio/sfx';
 import { el, showToast } from './ui/hud';
@@ -376,5 +376,5 @@ for (let i = 0; i < 3; i++) buildChunk(i);
 tick();
 
 // 暴露调试接口
-window.__road = { state, chunks, buildChunk, roadX, roadY, roadDX, roadDY, terrainY, renderer, scene, camera, car, traffic, cloudGroup, CLOUD_M, RAINBOW_M, save: cardSave };
+window.__road = { state, chunks, buildChunk, roadX, roadY, roadDX, roadDY, terrainY, renderer, scene, camera, car, traffic, cloudGroup, CLOUD_M, RAINBOW_M, save: cardSave, startEgg, eggGroup, getEgg: () => egg };
 window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });

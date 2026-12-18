@@ -379,33 +379,64 @@ export function buildChunk(ci){
         if (y < roadY(s) - 0.7) continue;
         addRock(x, y, z);
       }
-      // 草簇 / 花
-      if (rng() < grassD * 0.55){
-        const lat = side * (7.5 + Math.pow(rng(), 1.2) * 60);
+      // 草簇：外圈深色长叶向外披散 + 内圈浅色短叶 + 偶尔抽穗（草叶用开口 5 面锥，密度更高）
+      const addTuft = (lat) => {
         const x = roadX(s) + lat;
         const y = groundY(s, lat, amp, water);
-        if (y < roadY(s) - 0.4) continue;
-        const n = 3 + Math.floor(rng() * 3);
+        if (y < roadY(s) - 0.4) return;
+        const n = 7 + Math.floor(rng() * 3);
         for (let k = 0; k < n; k++){
-          const ox = (rng() - 0.5) * 1.9, oz = (rng() - 0.5) * 1.9;
-          const gh = 0.22 + rng() * 0.26;
-          const ln = (rng() - 0.5) * 0.40;
-          b.add(TPL.cone,
-            mat(x + ox, y + gh * 0.46, z + oz, rng() * 6.28,
-                0.26 + rng() * 0.12, gh, 0.26 + rng() * 0.12, ln, ln * 0.7),
-            rng() < 0.5 ? C.grass : C.grassD, 0.13);
+          const ang = rng() * 6.28;
+          const outer = k < 3;
+          const rad = outer ? 0.24 + rng() * 0.42 : rng() * 0.22;
+          const ox = Math.cos(ang) * rad, oz = Math.sin(ang) * rad * 0.85;
+          const gh = (outer ? 0.38 : 0.22) + rng() * 0.30;
+          const lean = (outer ? 0.48 : 0.20) + rng() * 0.30;
+          const dir = ang + (rng() - 0.5) * 0.8;
+          const bw = 0.115 + rng() * 0.055;
+          b.add(TPL.blade,
+            mat(x + ox + Math.cos(dir) * lean * gh * 0.5, y + gh * 0.48, z + oz + Math.sin(dir) * lean * gh * 0.5,
+                rng() * 6.28, bw, gh, bw * 0.72,
+                Math.sin(dir) * lean, -Math.cos(dir) * lean),
+            outer ? C.grassD : (k % 3 === 0 ? C.grassHi : C.grass), 0.12);
         }
-        if (rng() < flowerD){
-          for (let k = 0; k < 4; k++){
-            const ox = (rng() - 0.5) * 3.0, oz = (rng() - 0.5) * 3.0;
-            const fc = rng();
-            tint.setHex(fc < 0.35 ? 0xf0d34c : fc < 0.65 ? 0xe9e7dd : fc < 0.85 ? 0xd97ba8 : 0xa87fd0);
-            const fh = 0.34 + rng() * 0.30;
-            const fx = x + ox, fz = z + oz;
-            b.add(TPL.cyl, mat(fx, y + fh * 0.5, fz, 0, 0.05, fh, 0.05), C.grassD, 0.08);
-            b.add(TPL.ico, mat(fx, y + fh, fz, rng() * 6.28, 0.115, 0.085, 0.115), tint, 0.06);
+        if (rng() < 0.45){
+          for (let k = 0; k < 2; k++){
+            const ox = (rng() - 0.5) * 0.7, oz = (rng() - 0.5) * 0.7;
+            const sh = 0.48 + rng() * 0.26;
+            b.add(TPL.stem, mat(x + ox, y + sh * 0.5, z + oz, 0, 0.055, sh, 0.055), C.grassD, 0.06);
+            b.add(TPL.ico, mat(x + ox, y + sh + 0.05, z + oz, rng() * 6.28, 0.085, 0.18, 0.085), C.seed, 0.08);
           }
         }
+        // 野花：2~3 朵，茎 + 叶 + 四/五片花瓣 + 花心
+        if (rng() < flowerD){
+          const nf = 2 + (rng() < 0.5 ? 1 : 0);
+          for (let k = 0; k < nf; k++){
+            const ox = (rng() - 0.5) * 2.6, oz = (rng() - 0.5) * 2.6;
+            const fc = rng();
+            tint.setHex(fc < 0.22 ? 0xf5d648 : fc < 0.56 ? 0xf6f2e6 : fc < 0.80 ? 0xe880aa : 0xb994e8);
+            const fh = 0.46 + rng() * 0.32;
+            const fx = x + ox, fz = z + oz, ry = rng() * 6.28;
+            b.add(TPL.stem, mat(fx, y + fh * 0.5, fz, 0, 0.06, fh, 0.06), C.grassD, 0.08);
+            b.add(TPL.leaf, mat(fx + Math.cos(ry) * 0.10, y + fh * 0.36, fz + Math.sin(ry) * 0.10, -ry, 0.09, 0.26, 0.05, 0, -1.15), C.grass, 0.08);
+            const np = 5;
+            for (let q = 0; q < np; q++){
+              const pa = ry + q * 6.2832 / np;
+              b.add(TPL.leaf,
+                mat(fx + Math.cos(pa) * 0.058, y + fh + 0.05, fz + Math.sin(pa) * 0.058,
+                    -pa, 0.10, 0.17, 0.045, 0, -1.30),
+                tint, 0.05);
+            }
+            b.add(TPL.ico, mat(fx, y + fh + 0.075, fz, ry, 0.075, 0.045, 0.075), C.petalCore, 0.05);
+          }
+        }
+      };
+      if (rng() < grassD * 0.72){
+        addTuft(side * (7.2 + Math.pow(rng(), 1.5) * 58));
+      }
+      // 近路肩加密：贴着路边的草花带，开车时最容易看到
+      if (rng() < grassD * 0.62){
+        addTuft(side * (6.4 + rng() * 16));
       }
     }
   }
@@ -620,26 +651,98 @@ export function addLandmarks(b, s0, ci, rng, group){
     rm.userData.rainbow = true;
     if (group) group.add(rm);
   } else if (kind === 2){
-    // 巨型石像
+    // 守望巨像：靠坐在台基上的摩艾风石像，远看剪影清晰（侧脸 + 石杖 + 头冠）
     const s = s0 + 62;
     const side = rng() < 0.5 ? -1 : 1;
     const lat = side * (92 + rng() * 38);
     const lx = roadX(s) + lat;
     const lz = -s;
     const gy = groundY(s, lat, 1, 0) - 8;
-    const fx = -side;
-    cm.setHex(0x9c9182);
-    b.add(TPL.box, mat(lx, gy + 8, lz, 0, 36, 16, 30), cm, 0.10);
-    cm.setHex(0xa89a88);
-    b.add(TPL.box, mat(lx, gy + 34, lz, 0, 27, 36, 21), cm, 0.09);
-    b.add(TPL.box, mat(lx, gy + 42, lz, 0, 34, 6, 24), cm, 0.08);
-    b.add(TPL.box, mat(lx, gy + 64, lz, 0, 19, 22, 18), cm, 0.08);
-    b.add(TPL.box, mat(lx + fx * 9.8, gy + 63, lz, 0, 5.5, 9, 7), cm, 0.06);
-    cm.setHex(0x6d6357);
-    b.add(TPL.box, mat(lx + fx * 9.4, gy + 69, lz - 4.6, 0, 4.4, 3.2, 3), cm, 0.04);
-    b.add(TPL.box, mat(lx + fx * 9.4, gy + 69, lz + 4.6, 0, 4.4, 3.2, 3), cm, 0.04);
-    cm.setHex(0xc0b49f);
-    b.add(TPL.box, mat(lx, gy + 77, lz, 0, 23, 5, 20), cm, 0.07);
+    const fx = -side;                       // 朝向公路的方向（x 轴）
+    (window.__statues = window.__statues || []).push([lx, gy, lz, fx, side]);
+    const S = (dx, y, sl, w, h, d, col, jit = 0.08) => {
+      cm.setHex(col);
+      b.add(TPL.box, mat(lx + fx * dx, gy + y, lz + sl, 0, w, h, d), cm, jit);
+    };
+    const TT = (tpl, dx, y, sl, sx, sy, sz, col, ry = 0, rx = 0, rz = 0, jit = 0.08) => {
+      cm.setHex(col);
+      b.add(tpl, mat(lx + fx * dx, gy + y, lz + sl, ry, sx, sy, sz, rx, rz), cm, jit);
+    };
+    const STONE = 0x9c9182, STONE_L = 0xb2a593, STONE_D = 0x7a6f63, STONE_DD = 0x5f564d;
+    const MOSS = 0x6f7d5c, GOLD = 0xc9a34a;
+
+    /* 台基：三级石阶 */
+    S(0, 4, 0, 46, 8, 40, 0x8d8478, 0.10);
+    S(0, 9.5, 0, 38, 4, 32, STONE, 0.08);
+    S(20.5, 1.4, 0, 7, 2.8, 24, 0x857c70, 0.08);
+    S(17.6, 3.4, 0, 7, 2.6, 28, 0x948a7d, 0.08);
+    /* 石缝 + 青苔 */
+    S(23.05, 4.2, 8, 0.5, 7.6, 1.0, STONE_DD, 0.04);
+    TT(TPL.ico, 22.6, 7.8, -9, 2.2, 0.7, 3.4, MOSS, 0.6, 0, 0, 0.08);
+    TT(TPL.ico, 19.4, 9.0, 6, 3.0, 0.9, 2.6, MOSS, 1.9, 0, 0, 0.08);
+
+    /* 长袍下身：五棱放样收腰 + 袍褶 */
+    TT(TPL.cyl5, 0, 24, 0, 30, 30, 27, STONE, fx > 0 ? 0.32 : -0.32, 0, 0, 0.10);
+    S(14.2, 24, 0, 2.2, 22, 2.2, STONE_DD, 0.05);
+    S(13.9, 22, 7.5, 2.0, 19, 2.0, STONE_D, 0.05);
+    S(13.9, 22, -7.5, 2.0, 19, 2.0, STONE_D, 0.05);
+    TT(TPL.ico, 13.6, 34.5, 10.5, 3.6, 1.0, 2.8, MOSS, 0.9, 0, 0, 0.08);
+    /* 腰带 */
+    S(0, 39.5, 0, 27.5, 3.6, 25, STONE_D, 0.06);
+    S(13.8, 39.5, 0, 1.6, 3.6, 5.0, GOLD, 0.04);
+
+    /* 躯干：胸膛 + 腹肌 + 领甲 */
+    S(0, 52, 0, 24, 23, 26, STONE, 0.08);
+    S(12.5, 55.5, 6.2, 3.6, 11.5, 10.5, STONE_L, 0.07);
+    S(12.5, 55.5, -6.2, 3.6, 11.5, 10.5, STONE_L, 0.07);
+    S(12.4, 47.2, 4.6, 2.2, 3.0, 8.2, STONE_L, 0.06);
+    S(12.4, 47.2, -4.6, 2.2, 3.0, 8.2, STONE_L, 0.06);
+    S(12.4, 42.6, 4.6, 2.2, 3.0, 8.2, STONE_L, 0.06);
+    S(12.4, 42.6, -4.6, 2.2, 3.0, 8.2, STONE_L, 0.06);
+    S(0, 64.2, 0, 23, 5.0, 31, 0x968a7a, 0.07);           // 披肩领
+    /* 肩甲 */
+    S(0, 61.5, 16, 17, 9, 12, STONE_L, 0.08);
+    S(0, 61.5, -16, 17, 9, 12, STONE_L, 0.08);
+    TT(TPL.ico, 0, 66.2, 16, 8.5, 2.2, 5.4, MOSS, 1.1, 0, 0, 0.08);
+    /* 裂纹 */
+    S(12.3, 59.5, 3.0, 0.7, 8.5, 0.9, STONE_DD, 0.03);
+    S(4.0, 30.0, 14.2, 7.5, 0.9, 0.7, STONE_DD, 0.03);
+
+    /* 左臂（画面近侧）垂放膝上；右臂（远侧）扶着石杖 */
+    S(1.5, 50.5, 21.5, 9, 19, 8, STONE, 0.08);
+    S(8.0, 38.5, 20.0, 17, 8, 7, 0x9a8f80, 0.08);
+    TT(TPL.ico, 15.5, 38.5, 19.0, 4.2, 3.6, 4.4, STONE_L, 0.4, 0, 0, 0.07);
+    S(1.5, 52.0, -21.5, 9, 18, 8, STONE, 0.08);
+    S(6.5, 43.5, -21.0, 12, 7.5, 7, 0x9a8f80, 0.08);
+    TT(TPL.ico, 11.5, 44.5, -20.5, 4.0, 3.5, 4.2, STONE_L, 0.9, 0, 0, 0.07);
+
+    /* 石杖：从台基一直顶到头顶以上，杖头嵌宝珠 */
+    TT(TPL.cyl, 13.0, 45, -23.5, 3.2, 86, 3.2, STONE_D, 0, 0, 0.03, 0.07);
+    TT(TPL.cyl, 13.0, 4.5, -23.5, 6.5, 2.2, 6.5, STONE_D, 0, 0, 0, 0.06);
+    TT(TPL.ico, 13.0, 91.5, -23.5, 5.2, 5.2, 5.2, GOLD, 0.5, 0, 0, 0.05);
+    TT(TPL.pyr, 13.0, 99.0, -23.5, 4.4, 9.0, 4.4, STONE_L, 0.78, 0, 0, 0.07);
+
+    /* 头：长脸 + 重眉 + 长鼻 + 耳朵 + 头冠 */
+    S(0, 67.5, 0, 14, 4.5, 12, STONE_D, 0.06);            // 颈
+    S(0, 78.5, 0, 15, 19, 14, STONE_L, 0.08);             // 头主体
+    S(1.2, 69.2, 0, 12, 6.0, 12.5, STONE, 0.07);          // 下颌
+    S(7.6, 84.0, 0, 4.8, 3.4, 15.6, STONE_L, 0.07);       // 重眉骨
+    S(7.8, 80.8, 3.8, 2.0, 2.6, 4.2, 0x39342e, 0.03);     // 眼窝
+    S(7.8, 80.8, -3.8, 2.0, 2.6, 4.2, 0x39342e, 0.03);
+    TT(TPL.ico, 8.6, 80.9, 3.8, 1.0, 0.8, 1.0, 0xe9e2cf, 0, 0, 0, 0.02);   // 石眼
+    TT(TPL.ico, 8.6, 80.9, -3.8, 1.0, 0.8, 1.0, 0xe9e2cf, 0, 0, 0, 0.02);
+    S(8.8, 77.4, 0, 4.8, 9.2, 4.0, 0xb7a997, 0.07);       // 长鼻
+    S(9.2, 73.6, 2.1, 3.2, 2.2, 2.2, 0xa5988a, 0.06);     // 鼻翼
+    S(9.2, 73.6, -2.1, 3.2, 2.2, 2.2, 0xa5988a, 0.06);
+    S(7.3, 71.3, 0, 2.0, 1.6, 8.0, STONE_DD, 0.04);       // 唇缝
+    S(7.5, 68.7, 0, 3.6, 3.2, 7.0, 0xb0a392, 0.06);       // 下巴
+    S(0, 78.5, 7.8, 5, 7.2, 3, STONE, 0.06);              // 耳朵
+    S(0, 78.5, -7.8, 5, 7.2, 3, STONE, 0.06);
+    S(7.7, 86.6, 0, 2.4, 2.4, 5.2, GOLD, 0.04);           // 额饰
+    TT(TPL.cyl5, 0, 90.5, 0, 13, 6.5, 13, STONE_D, 0.3, 0, 0, 0.07);   // 发髻/头冠
+    TT(TPL.cyl5, 0, 95.5, 0, 7.5, 5.0, 7.5, STONE_L, 0.3, 0, 0, 0.07);
+    TT(TPL.ico, 0, 99.2, 0, 4.0, 3.2, 4.0, MOSS, 1.4, 0, 0, 0.08);
+    TT(TPL.ico, 4.6, 90.8, 3.2, 3.0, 0.9, 2.6, MOSS, 0.4, 0, 0, 0.08);
   }
 }
 

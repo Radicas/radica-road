@@ -26,7 +26,12 @@ export const TPL = {
   cone: makeTpl(new THREE.ConeGeometry(1, 1, 6), 0xffffff),
   pyr:  makeTpl(new THREE.ConeGeometry(1, 1, 4), 0xffffff),
   ico:  makeTpl(new THREE.IcosahedronGeometry(1, 0), 0xffffff),
+  ico1: makeTpl(new THREE.IcosahedronGeometry(1, 1), 0xffffff),
+  sph:  makeTpl(new THREE.SphereGeometry(1, 9, 7), 0xffffff),
   arc:  makeTpl(new THREE.TorusGeometry(1, 0.042, 4, 22, Math.PI), 0xffffff),
+  blade: makeTpl(new THREE.ConeGeometry(1, 1, 5, 1, true), 0xffffff),   // 草叶（开口圆锥，5 三角面）
+  leaf:  makeTpl(new THREE.ConeGeometry(1, 1, 4, 1, true), 0xffffff),   // 花瓣/叶片（4 三角面）
+  stem:  makeTpl(new THREE.CylinderGeometry(0.5, 0.5, 1, 4, 1, true), 0xffffff), // 细茎（开口，8 三角面）
 };
 
 export const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _sc = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -98,6 +103,9 @@ export const C = {
   glowC2:  new THREE.Color(0xa8ffe9),
   grass:   new THREE.Color(0x84b154),
   grassD:  new THREE.Color(0x628c45),
+  grassHi: new THREE.Color(0x9dc468),
+  seed:    new THREE.Color(0xd6c084),
+  petalCore: new THREE.Color(0xf7c948),
   white:   new THREE.Color(0xe8eef2),
   post:    new THREE.Color(0xcfd6d8),
   signG:   new THREE.Color(0x2b7a4b),

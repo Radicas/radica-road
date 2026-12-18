@@ -39,6 +39,24 @@ export function wheelAt(g, r, w, x, z){
   h.position.set(x, r, z); g.add(h);
   return o;
 }
+const _upV = new THREE.Vector3(0, 1, 0);
+function rodV(g, x1, y1, z1, x2, y2, z2, r, m, r2){
+  const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r2 === undefined ? r : r2, r, len, 8), m);
+  o.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  o.quaternion.setFromUnitVectors(_upV, new THREE.Vector3(dx / len, dy / len, dz / len));
+  g.add(o); return o;
+}
+function fenderV(g, R, tube, arc, start, m, x, y, z){
+  const geo = new THREE.TorusGeometry(R, tube, 5, 10, arc);
+  geo.rotateZ(start); geo.rotateY(-Math.PI / 2);
+  const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o;
+}
+function ballV(g, r, m, x, y, z, sx = 1, sy = 1, sz = 1, ws = 10, hs = 8){
+  const o = new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), m);
+  o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o;
+}
 export const PAINT = [0xd6472f, 0x2f6fb0, 0xe6e0d2, 0x34393e, 0x8aa04e, 0xd9a13c, 0x6a5acd, 0xb9c1c8, 0x2f8f7a];
 
 export function loft(g, secs, mat, N, EXP){
@@ -233,19 +251,74 @@ export function makeVehicle(type, hex){
     bx(g, 0.34, 0.12, 0.05, -0.44, 0.62, -1.56, LAMP_WH);
     bx(g, 0.5, 0.07, 0.05, 0, 0.72, 1.46, LAMP_RD);
   } else if (type === 'moto'){
-    bx(g, 0.3, 0.3, 1.4, 0, 0.62, 0, body);
-    bx(g, 0.42, 0.16, 0.66, 0, 0.9, -0.34, vmat(0x22252a));
-    bx(g, 0.26, 0.3, 0.34, 0, 0.86, 0.42, body);
-    wheelAt(g, 0.33, 0.12, 0, -0.72); wheelAt(g, 0.33, 0.12, 0, 0.72);
-    bx(g, 0.48, 0.56, 0.34, 0, 1.14, 0.28, vmat(0x2b3a55));
-    bx(g, 0.44, 0.16, 0.3, 0, 1.0, 0.28, vmat(0x1b2436));
-    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), vmat(0xd6c9b4));
-    hd.position.set(0, 1.60, 0.3); g.add(hd);
-    bx(g, 0.4, 0.16, 0.36, 0, 1.70, 0.3, vmat(0x1c2026));
-    bx(g, 0.13, 0.4, 0.13, 0.26, 1.22, 0.6, vmat(0x2b3a55));
-    bx(g, 0.13, 0.4, 0.13, -0.26, 1.22, 0.6, vmat(0x2b3a55));
-    bx(g, 0.14, 0.1, 0.05, 0, 0.72, -0.76, LAMP_WH);
-    bx(g, 0.16, 0.07, 0.05, 0, 0.82, 0.72, LAMP_RD);
+    /* 摩托车 + 骑手（车头朝 -z，与其它车同向）：油箱/车架/排气/挡泥板/后视镜/外卖箱 */
+    const metal = vmat(0xb8c0c6), darkM = vmat(0x20242a), tireM = vmat(0x141619), leather = vmat(0x2a2f36);
+    const jacket = vmat(0x2b3a55), pants = vmat(0x1b2436), helmet = vmat(0xe6e0d2), boxM = vmat(0xd9a13c);
+    wheelAt(g, 0.33, 0.11, 0, -0.72); wheelAt(g, 0.33, 0.11, 0, 0.72);
+    fenderV(g, 0.385, 0.046, 1.8, 0.66, body, 0, 0.33, -0.72);        // 前挡泥板
+    fenderV(g, 0.385, 0.046, 1.85, 0.55, darkM, 0, 0.33, 0.72);       // 后挡泥板
+    /* 前叉 + 车把 + 握把 + 后视镜 */
+    for (const s of [1, -1]){
+      rodV(g, s * 0.085, 0.33, -0.72, s * 0.085, 0.95, -0.46, 0.028, metal);
+      rodV(g, s * 0.085, 0.56, -0.59, s * 0.085, 0.95, -0.46, 0.036, darkM);
+      bx(g, 0.10, 0.05, 0.055, s * 0.29, 0.97, -0.46, tireM);
+      rodV(g, s * 0.24, 0.99, -0.46, s * 0.33, 1.10, -0.51, 0.012, darkM);
+      ballV(g, 0.05, metal, s * 0.34, 1.12, -0.52, 1.25, 0.8, 0.5, 8, 6);
+    }
+    bx(g, 0.60, 0.04, 0.045, 0, 0.97, -0.46, darkM);
+    /* 车头整流罩 + 圆灯 */
+    ballV(g, 0.17, body, 0, 0.84, -0.50, 0.95, 1.0, 1.0, 10, 8);
+    rodV(g, 0, 0.83, -0.55, 0, 0.83, -0.68, 0.105, metal, 0.115);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12), LAMP_WH);
+    lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 0.83, -0.695); g.add(lamp);
+    /* 水滴油箱 + 白条 + 引擎 + 散热片 + 车架 + 摇臂 */
+    ballV(g, 0.20, body, 0, 0.83, -0.16, 1.02, 0.80, 1.5, 12, 9);
+    bx(g, 0.10, 0.035, 0.46, 0, 0.985, -0.16, vmat(0xf2f2ee));
+    bx(g, 0.28, 0.28, 0.42, 0, 0.52, 0.04, darkM);
+    for (let i = 0; i < 4; i++) bx(g, 0.34, 0.024, 0.23, 0, 0.475 + i * 0.052, -0.02, metal);
+    ballV(g, 0.11, metal, 0.02, 0.53, 0.02, 0.5, 1, 1, 10, 7);
+    for (const s of [1, -1]){
+      rodV(g, s * 0.11, 0.57, -0.36, s * 0.11, 0.68, 0.12, 0.026, metal);
+      rodV(g, s * 0.13, 0.42, 0.26, s * 0.13, 0.33, 0.72, 0.030, metal);
+    }
+    /* 排气：前段 + 消音器 + 尾口 */
+    rodV(g, 0.14, 0.44, -0.16, 0.18, 0.35, 0.40, 0.032, metal);
+    rodV(g, 0.18, 0.35, 0.40, 0.20, 0.385, 0.86, 0.056, metal, 0.068);
+    rodV(g, 0.20, 0.385, 0.86, 0.20, 0.39, 0.93, 0.045, darkM);
+    /* 坐垫 + 尾壳 + 尾灯 */
+    bx(g, 0.26, 0.08, 0.44, 0, 0.86, 0.30, tireM);
+    bx(g, 0.20, 0.035, 0.44, 0, 0.905, 0.30, leather);
+    ballV(g, 0.14, body, 0, 0.84, 0.60, 1.0, 0.6, 1.2, 9, 7);
+    bx(g, 0.15, 0.065, 0.04, 0, 0.84, 0.80, LAMP_RD);
+    /* 骑手：前倾躯干 + 头盔/护目镜 + 握把的手臂 + 跨坐的腿 + 外卖箱 */
+    const torso = new THREE.Group(); torso.position.set(0, 1.02, 0.30); torso.rotation.x = 0.28; g.add(torso);
+    const tb = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.24, 4, 9), jacket);
+    tb.position.y = 0.25; tb.scale.set(1.08, 1, 0.82); torso.add(tb);
+    bx(torso, 0.31, 0.05, 0.23, 0, 0.03, 0, pants);
+    bx(torso, 0.16, 0.03, 0.02, 0, 0.24, -0.135, vmat(0xf2c53d));
+    // 颈 + 全盔：盔壳 + 嵌入式护目镜 + 下巴护杠 + 盔顶条纹
+    rodV(g, 0, 1.34, 0.20, 0, 1.46, 0.115, 0.070, jacket);
+    ballV(g, 0.190, helmet, 0, 1.585, 0.115, 1.0, 1.06, 1.10, 12, 10);
+    ballV(g, 0.132, vmat(0x1a2028), 0, 1.600, -0.012, 1.06, 0.48, 0.92, 10, 8);
+    ballV(g, 0.105, vmat(0x39424e), 0, 1.470, 0.010, 1.26, 0.58, 1.16, 10, 8);
+    bx(g, 0.055, 0.030, 0.30, 0, 1.742, 0.10, vmat(0xf2c53d));
+    bx(g, 0.30, 0.026, 0.05, 0, 1.560, 0.238, vmat(0xf2c53d));
+    for (const s of [1, -1]){
+      rodV(g, s * 0.19, 1.44, 0.30, s * 0.27, 1.21, -0.06, 0.052, jacket);
+      ballV(g, 0.060, vmat(0x22304a), s * 0.27, 1.20, -0.07, 1, 1, 1, 8, 6);
+      rodV(g, s * 0.27, 1.20, -0.07, s * 0.29, 0.99, -0.44, 0.046, jacket);
+      ballV(g, 0.058, vmat(0x22262b), s * 0.29, 0.97, -0.46, 1, 0.9, 1.1, 8, 6);
+      ballV(g, 0.085, pants, s * 0.13, 0.95, 0.34, 1, 1, 1, 8, 6);
+      rodV(g, s * 0.14, 0.94, 0.34, s * 0.20, 0.67, -0.05, 0.072, pants);
+      ballV(g, 0.068, vmat(0x2d3648), s * 0.20, 0.66, -0.06, 1, 1, 1, 8, 6);
+      rodV(g, s * 0.20, 0.65, -0.06, s * 0.21, 0.40, 0.16, 0.060, pants);
+      bx(g, 0.10, 0.12, 0.26, s * 0.21, 0.36, 0.09, tireM);
+      bx(g, 0.105, 0.035, 0.27, s * 0.21, 0.425, 0.09, vmat(0x3a424c));
+      rodV(g, s * 0.14, 0.36, 0.08, s * 0.21, 0.34, 0.08, 0.020, metal);
+    }
+    bx(g, 0.36, 0.34, 0.30, 0, 1.26, 0.56, boxM);
+    bx(g, 0.37, 0.055, 0.31, 0, 1.40, 0.56, vmat(0x6a5acd));
+    bx(g, 0.05, 0.20, 0.02, 0.12, 1.24, 0.72, vmat(0xf2f2ee));
   }
   compactVehicle(g);
   return g;
