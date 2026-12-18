@@ -114,50 +114,53 @@
   #boostLbl{position:fixed;left:26px;bottom:160px;font-size:8px;letter-spacing:.36em;
     color:rgba(238,243,247,.4);pointer-events:none;z-index:6}
 
-  /* ===== 手机版左右转向按钮 ===== */
-  #pad{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));
-    z-index:12;display:none;gap:12px;pointer-events:none}
-  html.touch #pad{display:flex}
+  /* ===== 手机版：双手拇指转向按钮（左 ◀ 左下角，右 ▶ 右下角） ===== */
+  #pad{position:fixed;inset:0;z-index:12;display:none;pointer-events:none}
+  html.touch #pad{display:block}
   html.touch .br,html.touch .fpsBox{display:none}
-  .padBtn{pointer-events:auto;width:78px;height:78px;border-radius:50%;padding:0;
+  .padBtn{position:absolute;bottom:calc(44px + env(safe-area-inset-bottom,0px));
+    width:98px;height:98px;border-radius:50%;padding:0;pointer-events:auto;
     display:grid;place-items:center;color:rgba(255,255,255,.92);
-    border:1px solid rgba(255,255,255,.30);background:rgba(10,14,20,.38);
+    border:1px solid rgba(255,255,255,.30);background:rgba(10,14,20,.36);
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
     box-shadow:0 4px 18px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.14);
     transition:transform .08s ease,background .1s ease,border-color .1s ease;
     touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;outline:none}
-  .padBtn svg{display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+  #padL{left:calc(26px + env(safe-area-inset-left,0px))}
+  #padR{right:calc(26px + env(safe-area-inset-right,0px))}
+  .padBtn svg{width:38px;height:38px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
   .padBtn.down,.padBtn:active{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.72);transform:scale(.93)}
-  @media (pointer:coarse) and (orientation:landscape){
-    #pad{right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
-    .padBtn{width:68px;height:68px}
-  }
 
   #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;background:#63e8ff;
     mix-blend-mode:screen;will-change:opacity}
 
-  /* ===== 触屏 / 竖屏：单手也能玩 ===== */
-  @media (pointer:coarse){
-    .hud{padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 0}
-    .tr{gap:12px;align-items:center}
-    .fpsBox{display:none}
-    .stat .vl{font-size:16px}
-    .chip{height:32px;padding:0 11px;font-size:13px}
-    /* 速度环挪到左下角，把整块屏幕让给滑动操作 */
-    .bl{position:fixed;left:14px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));grid-column:auto;grid-row:auto}
-    .gauge{width:78px;height:78px}
-    .gauge .ring{-webkit-mask:radial-gradient(circle, transparent 33px, #000 34px);mask:radial-gradient(circle, transparent 33px, #000 34px)}
-    .gauge .num{font-size:22px}
-    .gauge .un{font-size:8px;letter-spacing:.18em;margin-top:3px}
-    .br{display:none}
-    #boostWrap{left:102px;right:auto;bottom:calc(30px + env(safe-area-inset-bottom, 0px));width:88px}
-    #boostLbl{left:102px;right:auto;bottom:calc(38px + env(safe-area-inset-bottom, 0px));letter-spacing:.3em}
-    #toast{top:13%}
-  }
-  @media (pointer:coarse) and (orientation:landscape){
-    .bl{left:16px;bottom:calc(10px + env(safe-area-inset-bottom, 0px))}
-    #boostWrap{left:104px;bottom:calc(28px + env(safe-area-inset-bottom, 0px))}
-    #boostLbl{left:104px;bottom:calc(36px + env(safe-area-inset-bottom, 0px))}
+  /* ===== 触屏 / 竖屏：双手握持布局 ===== */
+  html.touch .hud{padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 0}
+  html.touch .tr{gap:12px;align-items:center}
+  html.touch .fpsBox{display:none}
+  html.touch .stat .vl{font-size:16px}
+  html.touch .chip{height:32px;padding:0 11px;font-size:13px}
+  /* 速度环挪到底部正中，左右下角整块让给两个拇指按钮 */
+  html.touch .bl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));grid-column:auto;grid-row:auto}
+  html.touch .gauge{width:76px;height:76px}
+  html.touch .gauge .ring{-webkit-mask:radial-gradient(circle, transparent 32px, #000 33px);mask:radial-gradient(circle, transparent 32px, #000 33px)}
+  html.touch .gauge .num{font-size:22px}
+  html.touch .gauge .un{font-size:8px;letter-spacing:.18em;margin-top:3px}
+  html.touch .br{display:none}
+  html.touch #boostWrap{left:50%;right:auto;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom, 0px));width:88px}
+  html.touch #boostLbl{left:50%;right:auto;transform:translateX(-50%);bottom:calc(103px + env(safe-area-inset-bottom, 0px));letter-spacing:.3em}
+  html.touch #toast{top:13%}
+  @media (orientation:landscape){
+    html.touch .padBtn{width:86px;height:86px;bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+    html.touch #padL{left:calc(30px + env(safe-area-inset-left,0px))}
+    html.touch #padR{right:calc(30px + env(safe-area-inset-right,0px))}
+    html.touch .padBtn svg{width:34px;height:34px}
+    html.touch .bl{bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
+    html.touch .gauge{width:66px;height:66px}
+    html.touch .gauge .ring{-webkit-mask:radial-gradient(circle, transparent 27px, #000 28px);mask:radial-gradient(circle, transparent 27px, #000 28px)}
+    html.touch .gauge .num{font-size:19px}
+    html.touch #boostWrap{bottom:calc(80px + env(safe-area-inset-bottom, 0px));width:80px}
+    html.touch #boostLbl{bottom:calc(87px + env(safe-area-inset-bottom, 0px))}
   }
 
   /* ===== 弹层：明信片 / 明信片册 ===== */
