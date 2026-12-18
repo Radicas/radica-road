@@ -376,5 +376,5 @@ for (let i = 0; i < 3; i++) buildChunk(i);
 tick();
 
 // 暴露调试接口
-window.__road = { state, chunks, buildChunk, roadX, terrainY, renderer, scene, camera, car, traffic, cloudGroup, CLOUD_M, RAINBOW_M, save: cardSave };
+window.__road = { state, chunks, buildChunk, roadX, roadY, roadDX, roadDY, terrainY, renderer, scene, camera, car, traffic, cloudGroup, CLOUD_M, RAINBOW_M, save: cardSave };
 window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });

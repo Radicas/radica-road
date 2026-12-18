@@ -339,12 +339,19 @@ export function compactVehicle(g){
       im.userData.wheelRot = newWheels.map(w => w.rotation.clone());
       im.userData.spin = 0;
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.frustumCulled = false;      // 实例位置在车轮处，几何原点在车身中心：不做视锥剔除，免得贴近镜头时整组轮子被剔掉
+      im.castShadow = true;
       syncWheels(im);
+      g.add(im);                     // ← 关键：把合并后的轮子挂进车身（之前漏了这句，所有交通车都光着身子在地上滑）
       wheelOut = im;
+      for (let i = 1; i < newWheels.length; i++) newWheels[i].geometry.dispose();
+      for (const w of newWheels) g.remove(w);
     }
   }
-  for (const w of newWheels) w.geometry.dispose();
-  if (wheelOut !== newWheels) for (const w of newWheels) g.remove(w);
+  if (wheelOut === newWheels){
+    // 兜底：轮子数量/几何不一致，没走 InstancedMesh 时也要把轮子挂回去
+    for (const w of newWheels) g.add(w);
+  }
 
   // 车身其余：按受光 / 自发光两类合并，颜色走顶点色
   const lit = [], glow = [];
@@ -356,7 +363,11 @@ export function compactVehicle(g){
   }
   if (lit.length){
     const merged = lit.length > 1 ? mergeGeometries(lit, false) : lit[0];
-    if (merged) g.add(new THREE.Mesh(merged, BODY_M));
+    if (merged){
+      const bm = new THREE.Mesh(merged, BODY_M);
+      bm.castShadow = true;
+      g.add(bm);
+    }
   }
   if (glow.length){
     const merged = glow.length > 1 ? mergeGeometries(glow, false) : glow[0];
