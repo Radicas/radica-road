@@ -38,7 +38,6 @@ export function startGame(){
   setTimeout(() => { el.start.style.display = 'none'; }, 1200);
   if (el.hint) setTimeout(() => { el.hint.style.opacity = '0.25'; }, 7000);
   setTimeout(() => { showToast(TOUCH ? '按住屏幕 左右滑动' : '← → 或 A D 转向', '车会自己往前开'); }, 1400);
-  setTimeout(() => { if (tunes.length && tunes[0].by && tunes[0].by.indexOf('CC0') >= 0) showToast('点 + 可以放你自己的歌', 'MUSIC'); }, 12000);
 }
 el.goBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
 // 整块开场层点哪都能开始

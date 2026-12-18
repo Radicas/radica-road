@@ -30,62 +30,13 @@ export let tunes = [], tuneIdx = -1, curTune = null, tuneStartAt = 0, tuneAuto =
 export function initMusic(){
   if (tuneUI) return;
   tuneUI = true;
-  const st = document.createElement('style');
-  st.textContent = '#musBar{position:fixed;left:14px;top:132px;display:flex;flex-direction:column;gap:8px;z-index:24}' +
-    '#musBar button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.26);' +
-    'background:rgba(12,16,24,.42);color:#dbe6f4;font:600 12px/1 ui-sans-serif,system-ui;cursor:pointer;' +
-    'display:flex;align-items:center;justify-content:center;backdrop-filter:blur(7px);' +
-    '-webkit-tap-highlight-color:transparent;transition:.18s}' +
-    '#musBar button:hover{background:rgba(34,46,64,.72);border-color:rgba(255,255,255,.52)}' +
-    '#musBar button.off{opacity:.35}' +
-    '@media (pointer:coarse){#musBar{left:auto;right:10px;top:50%;bottom:auto;transform:translateY(-50%);gap:6px}' +
-    '#musBar button{width:38px;height:38px;opacity:.8}}';
-  document.head.appendChild(st);
-
-  const bar = document.createElement('div');
-  bar.id = 'musBar';
-  const bAdd = document.createElement('button'); bAdd.textContent = '+'; bAdd.title = '添加本地歌曲';
-  const bPlay = document.createElement('button'); bPlay.innerHTML = '&#9654;'; bPlay.title = '播放 / 暂停';
-  const bNext = document.createElement('button'); bNext.innerHTML = '&#9654;&#9654;'; bNext.title = '下一首';
-  const bAuto = document.createElement('button'); bAuto.textContent = 'A'; bAuto.title = '随风景自动切歌';
-  bar.appendChild(bAdd); bar.appendChild(bPlay); bar.appendChild(bNext); bar.appendChild(bAuto);
-  document.body.appendChild(bar);
-
-  const picker = document.createElement('input');
-  picker.type = 'file'; picker.accept = 'audio/*'; picker.multiple = true;
-  picker.style.display = 'none';
-  document.body.appendChild(picker);
-
-  bAdd.addEventListener('click', (e) => { e.stopPropagation(); picker.click(); });
-  bPlay.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (audio && audio.ctx.state === 'suspended') audio.ctx.resume();
-    if (!curTune) { playTune(0); return; }
-    if (curTune.el.paused){ const pr = curTune.el.play(); if (pr && pr.catch) pr.catch(() => {}); fadeVol(curTune.el, state.muted ? 0 : TUNE_VOL, 300); showToast(curTune.name, 'PLAYING'); }
-    else { curTune.el.pause(); showToast('已暂停', 'MUSIC'); }
-  });
-  bNext.addEventListener('click', (e) => { e.stopPropagation(); if (tunes.length) playTune(tuneIdx + 1); });
-  bAuto.addEventListener('click', (e) => {
-    e.stopPropagation();
-    tuneAuto = !tuneAuto;
-    bAuto.classList.toggle('off', !tuneAuto);
-    showToast(tuneAuto ? '随风景自动切歌' : '手动切歌', 'MUSIC');
-  });
-  picker.addEventListener('change', () => { addTunes(picker.files); picker.value = ''; });
-
+  /* 左侧播放/选歌按钮已移除：只保留内置歌单与自动切歌；桌面端仍可把本地音频拖进窗口加入歌单 */
+  if (!tunes.length) for (const r of RADIO) tunes.push({ name: r.name, by: r.by, url: r.url, el: null, g: null, ok: true });
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => {
     e.preventDefault();
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addTunes(e.dataTransfer.files);
   });
-
-  if (!tunes.length) for (const r of RADIO) tunes.push({ name: r.name, by: r.by, url: r.url, el: null, g: null, ok: true });
-  bNext.classList.add('off');
-  setInterval(() => {
-    bNext.classList.toggle('off', !tunes.length);
-    bAdd.classList.toggle('off', false);
-  }, 900);
-  window.__musBar = { bAdd, bPlay, bNext, bAuto, picker };
 }
 
 export function addTunes(files){
