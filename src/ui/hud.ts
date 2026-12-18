@@ -27,6 +27,9 @@ export const TOUCH = (() => {
   try { return window.matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window); } catch (e) { return false; }
 })();
 
+// 触屏设备：页面根部打标记，CSS 据此显示左右转向按钮、隐藏滑动提示
+if (TOUCH){ try { document.documentElement.classList.add('touch'); } catch (e) {} }
+
 export function startGame(){
   if (state.started) return;
   state.started = true;
@@ -37,7 +40,7 @@ export function startGame(){
   el.start.classList.add('gone');
   setTimeout(() => { el.start.style.display = 'none'; }, 1200);
   if (el.hint) setTimeout(() => { el.hint.style.opacity = '0.25'; }, 7000);
-  setTimeout(() => { showToast(TOUCH ? '按住屏幕 左右滑动' : '← → 或 A D 转向', '车会自己往前开'); }, 1400);
+  setTimeout(() => { showToast(TOUCH ? '按住 ◀ ▶ 按钮转向' : '← → 或 A D 转向', '车会自己往前开'); }, 1400);
 }
 el.goBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
 // 整块开场层点哪都能开始

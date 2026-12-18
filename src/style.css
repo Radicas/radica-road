@@ -114,6 +114,25 @@
   #boostLbl{position:fixed;left:26px;bottom:160px;font-size:8px;letter-spacing:.36em;
     color:rgba(238,243,247,.4);pointer-events:none;z-index:6}
 
+  /* ===== 手机版左右转向按钮 ===== */
+  #pad{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));
+    z-index:12;display:none;gap:12px;pointer-events:none}
+  html.touch #pad{display:flex}
+  html.touch .br,html.touch .fpsBox{display:none}
+  .padBtn{pointer-events:auto;width:78px;height:78px;border-radius:50%;padding:0;
+    display:grid;place-items:center;color:rgba(255,255,255,.92);
+    border:1px solid rgba(255,255,255,.30);background:rgba(10,14,20,.38);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:0 4px 18px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.14);
+    transition:transform .08s ease,background .1s ease,border-color .1s ease;
+    touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;outline:none}
+  .padBtn svg{display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+  .padBtn.down,.padBtn:active{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.72);transform:scale(.93)}
+  @media (pointer:coarse) and (orientation:landscape){
+    #pad{right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+    .padBtn{width:68px;height:68px}
+  }
+
   #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;background:#63e8ff;
     mix-blend-mode:screen;will-change:opacity}
 

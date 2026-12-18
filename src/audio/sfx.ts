@@ -72,48 +72,54 @@ window.addEventListener('keyup', (e) => {
   if (k === 'ShiftLeft' || k === 'ShiftRight') keys.boost = false;
 });
 
-// 触屏：按住屏幕左右滑动来转向（相对按下位置的横向位移），一根手指就够
+// 触屏：手机版只用屏幕右下角的 ◀ ▶ 按钮转向（按住即转，松开即回正，支持双指同时按）
 (() => {
-  const dead = () => Math.max(12, window.innerWidth * 0.028);   // 死区
-  const full = () => Math.max(54, window.innerWidth * 0.13);    // 打满方向所需的滑动距离
-  const apply = (x) => {
-    const dx = x - sx0;
-    const d = dead(), f = Math.max(full(), d + 12);
-    let v = 0;
-    if (dx > d) v = Math.min(1, (dx - d) / (f - d));
-    else if (dx < -d) v = -Math.min(1, (-dx - d) / (f - d));
-    state.steerX = v;
+  const padL = document.getElementById('padL');
+  const padR = document.getElementById('padR');
+  if (!padL || !padR) return;
+  state.steerX = 0;
+  const bind = (btn, key) => {
+    let active = null;
+    const press = (e) => {
+      active = e.pointerId;
+      keys[key] = true;
+      btn.classList.add('down');
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      if (!state.started) startGame();
+      e.preventDefault();
+    };
+    const release = (e) => {
+      if (active !== null && e && e.pointerId !== undefined && e.pointerId !== active) return;
+      active = null;
+      keys[key] = false;
+      btn.classList.remove('down');
+    };
+    if (window.PointerEvent){
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    } else {
+      // 老内核兜底
+      btn.addEventListener('touchstart', (e) => { keys[key] = true; btn.classList.add('down'); if (!state.started) startGame(); e.preventDefault(); }, { passive: false });
+      const off = () => { keys[key] = false; btn.classList.remove('down'); };
+      btn.addEventListener('touchend', off, { passive: true });
+      btn.addEventListener('touchcancel', off, { passive: true });
+      btn.addEventListener('mousedown', () => { keys[key] = true; btn.classList.add('down'); });
+      btn.addEventListener('mouseup', off);
+      btn.addEventListener('mouseleave', off);
+    }
   };
-  let pid = null, sx0 = 0;
-  const down = (id, x) => {
-    if (pid !== null) return;
-    pid = id; sx0 = x; state.steerX = 0;
-    if (!state.started) startGame();
+  bind(padL, 'left');
+  bind(padR, 'right');
+  // 切后台 / 来电 / 弹层打断时松掉方向，避免车一直偏着开
+  const reset = () => {
+    keys.left = false; keys.right = false;
+    padL.classList.remove('down'); padR.classList.remove('down');
   };
-  const move = (id, x) => { if (id === pid) apply(x); };
-  const up = (id) => { if (id === pid){ pid = null; state.steerX = 0; } };
-
-  if (window.PointerEvent){
-    canvas.addEventListener('pointerdown', (e) => {
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-      down(e.pointerId, e.clientX);
-    });
-    canvas.addEventListener('pointermove', (e) => move(e.pointerId, e.clientX));
-    canvas.addEventListener('pointerup', (e) => up(e.pointerId));
-    canvas.addEventListener('pointercancel', (e) => up(e.pointerId));
-    canvas.addEventListener('lostpointercapture', (e) => up(e.pointerId));
-    // 手指在弹层上抬起 / 被系统打断时，也要松掉方向（否则车会一直偏着开）
-    window.addEventListener('pointerup', (e) => up(e.pointerId));
-    window.addEventListener('pointercancel', (e) => up(e.pointerId));
-  } else {
-    // 老内核兜底
-    canvas.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; if (t) down(t.identifier, t.clientX); }, { passive: true });
-    canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) move(t.identifier, t.clientX); }, { passive: true });
-    canvas.addEventListener('touchend', (e) => { for (const t of e.changedTouches) up(t.identifier); }, { passive: true });
-    canvas.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) up(t.identifier); }, { passive: true });
-  }
-  window.addEventListener('blur', () => { pid = null; state.steerX = 0; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden){ pid = null; state.steerX = 0; } });
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 })();
 
 // 手机端长按不弹菜单 / 不选中文字
