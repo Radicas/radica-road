@@ -145,6 +145,7 @@ function applyHit(){
     state.stalled = 2.6;
     state.latVel = 0;
     document.documentElement.classList.remove('lowhp');
+    sfx('stall');
     showToast('车子抛锚了…', '歇两秒钟，马上重新出发');
   } else {
     ping('撞车啦 −1 ♥', `还剩 ${state.hearts} 颗心`, 'bad');

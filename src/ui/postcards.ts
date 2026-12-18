@@ -8,6 +8,7 @@ import { BIOMES } from '../world/biomes';
 import { POSTCARD_NOTES } from '../core/notes';
 import { state } from '../core/state';
 import { showToast } from './hud';
+import { sfx } from '../audio/sfx';
 
 const KEY = 'radica_road_save_v1';
 export const save = { cards: {}, bestDist: 0 };
@@ -61,6 +62,7 @@ function refreshHud(){
 export function showPostcard(idx, isNew){
   const b = BIOMES[idx];
   if (!b) return;
+  sfx('postcard');
   const art = $('pcArt');
   if (art){
     art.style.setProperty('--st', hex(b.skyT));
@@ -82,6 +84,7 @@ export function showPostcard(idx, isNew){
 }
 
 export function closePostcard(){
+  sfx('page');
   const m = $('postcard');
   m.classList.remove('on');
   m.setAttribute('aria-hidden', 'true');
@@ -120,6 +123,7 @@ export function buildAlbum(){
 }
 
 export function openAlbum(){
+  sfx('page');
   refreshHud();
   buildAlbum();
   state.paused = true;
@@ -129,6 +133,7 @@ export function openAlbum(){
 }
 
 export function closeAlbum(){
+  sfx('page');
   const m = $('album');
   m.classList.remove('on');
   m.setAttribute('aria-hidden', 'true');

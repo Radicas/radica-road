@@ -38,6 +38,7 @@ export function startGame(){
   if (!traffic.length) initTraffic();
   if (!curTune && tunes.length) playTune(0);
   el.start.classList.add('gone');
+  try { window.dispatchEvent(new Event('rr-start')); } catch (e) {}
   setTimeout(() => { el.start.style.display = 'none'; }, 1200);
   if (el.hint) setTimeout(() => { el.hint.style.opacity = '0.25'; }, 7000);
   setTimeout(() => { showToast(TOUCH ? '按住 ◀ ▶ 按钮转向' : '← → 或 A D 转向', '车会自己往前开'); }, 1400);

@@ -83,6 +83,7 @@ export function startEvent(kind){
   evGroup.visible = true;
   const nm = EV_NAMES[kind];
   showToast(nm[0], nm[1]);
+  try { window.dispatchEvent(new CustomEvent('rr-sfx', { detail: ['meteor', 'aurora', 'moon', 'flock'][kind] || 'aurora' })); } catch (e) {}
 }
 
 export function endEvent(){

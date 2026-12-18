@@ -8,7 +8,7 @@ import { BIOME_LEN, BIOME_OFFSET, biomeAt, roadDX, roadDY, roadX, roadY, terrain
 import { mat } from './core/geom';
 import { SUN_DIR, hemi, sun } from './world/lights';
 import { CLOUD_M, cloudGroup, sky, skyMat, starMat, water, waterMat, whales } from './world/sky';
-import { audio, updateAudio } from './audio/engine';
+import { audio, setEnv, updateAudio } from './audio/engine';
 import { traffic, updateTraffic } from './vehicle/traffic';
 import { moteMat, motePos, motes } from './fx/particles';
 import { headLights, lampGlow, lampPool, moonLight } from './vehicle/headlights';
@@ -68,6 +68,7 @@ function tick(){
       state.stalled = 0;
       resetRunHearts();
       state.hitCd = Math.max(state.hitCd || 0, 2.4);
+      sfx('ignite');
       showToast('重新出发！', '生命值已回满 ♥♥♥');
     }
   }
@@ -320,6 +321,22 @@ function tick(){
   waterMat.opacity = waterAmt * 0.92;
   water.visible = waterAmt > 0.01;
 
+  /* ---------- 地貌环境声目标（engine.ts 平滑混合） ---------- */
+  {
+    const cb = f > 0.5 ? bp.b : bp.a;
+    const nm = cb.name || '';
+    const greenNames = ['青草原野', '针叶森林', '金色花田', '樱花山谷', '公路小镇', '海岸椰林', '秋日白桦', '荧光苔原'];
+    setEnv({
+      ocean: nm === '海岸椰林' ? 1 : 0,
+      snow: clamp(lerp(bp.a.snow || 0, bp.b.snow || 0, f), 0, 1),
+      desert: (nm === '赤色荒漠' || nm === '熔岩荒原') ? 1 : 0,
+      flower: clamp(lerp(bp.a.flower || 0, bp.b.flower || 0, f), 0, 1),
+      day: dayAmt,
+      night: nightW,
+      green: greenNames.indexOf(nm) >= 0 ? 1 : 0
+    });
+  }
+
   // 地貌提示
   const biomeIdx = Math.floor(s / BIOME_LEN) + (f > 0.5 ? 1 : 0);
   if (biomeIdx !== state.lastBiome){
@@ -331,6 +348,7 @@ function tick(){
     if (state.started){
       showToast(cur.name, cur.tag);
       onBiome();
+      sfx('biome');
       // 穿过一片风景 → 收到刚离开那一片的明信片（已收过就不打扰）
       if (prev >= 0 && biomeIdx > prev && awardBiome(prev + BIOME_OFFSET)) gainHeart(1, '新明信片');
     }

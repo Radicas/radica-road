@@ -399,6 +399,10 @@ export function startEgg(force){
           : kind === 'witch' ? makeWitch()
           : makeRunner();
   eggGroup.add(m);
+  try {
+    const snd = kind === 'saucer' ? 'ufo' : kind === 'super' ? 'superman' : kind === 'rider' ? 'rider' : kind === 'witch' ? 'witch' : 'runner';
+    window.dispatchEvent(new CustomEvent('rr-sfx', { detail: snd }));
+  } catch (e) {}
   if (kind === 'super'){
     egg = { kind, mesh: m, t: 0, dur: 4.6, s: state.dist - 72, x0: 24, x1: -30, y0: 8, y1: 3.5 };
     showToast('一个人从头顶飞过去了', '???');
