@@ -245,6 +245,13 @@ export function sfx(kind){
     pad(c, { type: 'sine', f0: 55, vol: 0.075, rise: 1.8, dur: 4.6, holdAt: 2.8 });
     pad(c, { type: 'sine', f0: 82.4, vol: 0.048, rise: 2.0, dur: 4.6, holdAt: 2.8 });
     pad(c, { type: 'triangle', f0: 164.8, vol: 0.016, rise: 2.4, dur: 4.2, holdAt: 2.6 });
+  } else if (kind === 'part'){
+    // 捡到并装上房车改件：温柔的上行三连音 + 一点亮晶晶
+    const c = gate('part', 0.12); if (!c) return;
+    atone(c, { type: 'sine', f0: 784, dur: 0.30, vol: 0.06, attack: 0.012 });
+    atone(c, { type: 'sine', f0: 1046.5, dur: 0.34, vol: 0.055, delay: 0.085, attack: 0.012 });
+    atone(c, { type: 'sine', f0: 1568, dur: 0.42, vol: 0.036, delay: 0.17, attack: 0.012 });
+    anoise(c, { f0: 3200, f1: 5200, dur: 0.18, vol: 0.028, delay: 0.12, q: 1.6 });
   } else if (kind === 'flock'){
     // 鸟群迁徙：扑翅声 + 此起彼伏的鸟叫
     const c = gate('flock', 1); if (!c) return;

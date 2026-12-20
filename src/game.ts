@@ -13,7 +13,7 @@ import { traffic, updateTraffic } from './vehicle/traffic';
 import { moteMat, motePos, motes } from './fx/particles';
 import { headLights, lampGlow, lampPool, moonLight } from './vehicle/headlights';
 import { DUSK_B, DUSK_T, GROUND_D, GROUND_N, MOTE_N, NIGHT_B, NIGHT_T, SUN_COL_D, SUN_COL_S, WHITE_C, updatePlay } from './fx/wonders';
-import { car, wheels } from './vehicle/hero';
+import { car, rvVisual, wheels } from './vehicle/hero';
 import { cockpit, gaugeL, gaugeR } from './vehicle/cockpit';
 import { RAINBOW_M, buildChunk, chunks, ensureChunks } from './world/chunk';
 import { keys, updateEggs, startEgg, eggGroup, egg } from './vehicle/eggs';
@@ -24,6 +24,10 @@ import { awardBiome, initPostcards, noteDist, save as cardSave } from './ui/post
 import * as THREE from 'three';
 import './style.css';
 import { gainHeart, resetRunHearts, updateHearts } from './fx/hearts';
+import * as rvStore from './rv/store';
+import { initRVVisuals, updateRVVisuals } from './rv/visuals';
+import { initRVPickups, updateRVPickups, rvPickupInfo } from './rv/pickups';
+import { initGarage } from './ui/garage';
 
 
 /* =========================================================
@@ -138,6 +142,7 @@ function tick(){
   updateTraffic(dt);
   updateEggs(dt);
   updateHearts(dt, performance.now() * 0.001, traffic);
+  updateRVPickups(dt);
   car.rotateZ(-state.latVel * 0.012);
 
   for (const w of wheels){
@@ -262,6 +267,7 @@ function tick(){
 
   /* ---------- 鲸鱼 / 浮尘 / 车灯 ---------- */
   const tsec = performance.now() * 0.001;
+  updateRVVisuals(tsec, nightW);
   for (const w of whales){
     const ph = w.userData.phase, rad = w.userData.rad;
     const ta = tsec * 0.042 + ph;
@@ -296,7 +302,8 @@ function tick(){
   const rbOn = nightW < 0.34;
   for (const c of chunks.values()) for (const o of c.group.children) if (o.userData.rainbow) o.visible = rbOn;
 
-  lampPool.visible = nightW > 0.02;
+  const hasLights = rvStore.hasPart('lights');
+  lampPool.visible = nightW > 0.02 && hasLights;
   for (const p of lampPool.userData.segs) p.material.opacity = nightW * 0.30;
   lampPool.position.set(car.position.x, roadY(s), -s);
   for (const p of lampPool.userData.segs){
@@ -308,14 +315,14 @@ function tick(){
   const beams = lampPool.userData.beams;
   beams.position.set(car.position.x, roadY(s) + 0.74, -s - 1.6);
   beams.rotation.y = -Math.atan2(roadX(s + 40) - roadX(s), 40);
-  beams.visible = nightW > 0.05;
+  beams.visible = nightW > 0.05 && hasLights;
   if (beams.visible){
     const bk = state.camMode === 1 ? 0.18 : 1;
     for (const bm of beams.children) bm.material.opacity = nightW * bm.userData.op * bk;
   }
   lampGlow.userData.mat.opacity = nightW * 0.42;
-  lampGlow.visible = nightW > 0.05;
-  for (const hl of headLights) hl.intensity = nightW * 100 * (hl.userData.k || 1);
+  lampGlow.visible = nightW > 0.05 && hasLights;
+  for (const hl of headLights) hl.intensity = nightW * 100 * (hl.userData.k || 1) * (hasLights ? 1 : 0);
 
   const waterAmt = lerp(bp.a.water, bp.b.water, f);
   waterMat.opacity = waterAmt * 0.92;
@@ -376,10 +383,12 @@ function tick(){
     fpsAcc = nowMs; fpsFrames = 0;
   }
 
+  if (state.rvPhase === 'garage') state.orbit = 2.42 + Math.sin(performance.now() * 0.00028) * 0.75;
   if (state.orbit != null){
     const ang = state.orbit;
-    camera.position.set(car.position.x + Math.sin(ang) * 5.4, car.position.y + 1.35, car.position.z + Math.cos(ang) * 5.4);
-    camera.lookAt(car.position.x, car.position.y + 0.60, car.position.z);
+    const orbR = camera.aspect < 0.8 ? 10.2 : 7.2;
+    camera.position.set(car.position.x + Math.sin(ang) * orbR, car.position.y + 2.05, car.position.z + Math.cos(ang) * orbR);
+    camera.lookAt(car.position.x, car.position.y + 0.80, car.position.z);
     camera.fov = 40; camera.updateProjectionMatrix();
   }
   updateAudio();
@@ -403,6 +412,11 @@ window.addEventListener('resize', applyViewport);
 
 // 明信片（存档 / 收集册）
 initPostcards();
+// 房车（改件状态 / 可视化 / 路上掉落 / 修车开场）
+rvStore.initRVStore();
+initRVVisuals();
+initRVPickups();
+initGarage();
 
 // 预生成前几块
 for (let i = 0; i < 3; i++) buildChunk(i);
@@ -411,3 +425,4 @@ tick();
 // 暴露调试接口
 window.__road = { state, chunks, buildChunk, roadX, roadY, roadDX, roadDY, terrainY, renderer, scene, camera, car, traffic, cloudGroup, CLOUD_M, RAINBOW_M, save: cardSave, startEgg, eggGroup, getEgg: () => egg };
 window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
+window.__rv = { store: rvStore, pickups: rvPickupInfo, state, car, rvVisual };

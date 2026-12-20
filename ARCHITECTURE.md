@@ -37,6 +37,13 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 | `src/core/util.ts` | 22 | clamp / noise 等纯函数 |
 | `src/core/refs.ts` | 20 | scene / camera / renderer 唯一出口 |
 | `src/core/config.ts` | 7 | 可调参数 |
+| `src/rv/parts.ts` | 60 | **房车改件目录（数据表）**：5 个必需件 + 6 个装饰件 + 成长阶段 |
+| `src/rv/store.ts` | 55 | 房车改件状态：加载 / 安装 / 存档 `radica_road_rv_v1` / 订阅（零 UI 依赖） |
+| `src/rv/models.ts` | 230 | 改件程序化建模（`buildAttachment(id)`）+ 路上改件箱 `buildCrate(part)` |
+| `src/rv/visuals.ts` | 60 | 已装改件 → 车上真实模型开关 + 彩灯呼吸动画 |
+| `src/rv/pickups.ts` | 90 | 沿途改件箱：生成 / 浮动 / 碰撞拾取自动装车 |
+| `src/ui/garage.ts` | 100 | 修车开场 UI：点零件 → 装车 → 装齐点火出发 |
+| `src/vehicle/hero.ts` | 330 | 主角车：高顶房车（旧壳/翻新车壳两套）+ 灯/轮/支车砖挂点 |
 
 总计 3425 行，切分前后**画面像素级一致**，逻辑零改动。
 
@@ -52,6 +59,10 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 | 新电台曲目 | `audio/radio.ts` 的 `RADIO` 数组 |
 | 新 HUD 元素 | `ui/hud.ts` + `src/style.css` |
 | 明信片寄语 / 路边留言牌文案 | `core/notes.ts`（12 条，和地貌一一对应） |
+| 加房车改件 / 新装饰 | `rv/parts.ts` 加一条数据 + `rv/models.ts` 的 `buildAttachment` 加一个 case（UI/掉落/存档/可视化自动生效） |
+| 改修车必需件 / 成长阶段 | `rv/parts.ts` 的 `CORE_PARTS` / `RV_STAGES` |
+| 改改件掉落节奏 / 判定范围 | `rv/pickups.ts` |
+| 改修车开场界面 | `ui/garage.ts` + `index.html` 的 `#garage` + `style.css` |
 | 调手感 / 尺度 | `core/config.ts`、`core/state.ts` |
 
 ## 给手机休闲玩家做的适配（`ui/postcards.ts` 等）
@@ -60,7 +71,8 @@ npm run typecheck  # 类型检查（目前大部分模块还是 @ts-nocheck）
 - **一根手指**：`audio/sfx.ts` 在 canvas 上监听滑动（相对按下点的横向位移 → `state.steerX`），无虚拟按键；两侧夹在护栏以内（`latLimit = ROAD_HALF - 0.1`）。
 - **没有失败**：撞车只 `speed*0.86` + 轻震 + 提示文案，1.3s 冷却。
 - **过关奖励**：穿过一片地貌（`biomeIdx` 递增）→ 把上一片地貌的明信片奖励给玩家；已收过不打扰。`state.paused` 冻结世界。
-- **存档**：`localStorage["radica_road_save_v1"] = { cards: {biomeIdx: ts}, bestDist }`。
+- **存档**：`localStorage["radica_road_save_v1"] = { cards: {biomeIdx: ts}, bestDist }`；房车改件独立存 `localStorage["radica_road_rv_v1"] = { parts: [id...], v: 1 }`。
+- **房车修车开场**：首次点开始先到车库，点 5 个必需件（轮胎/引擎/蓄电池/方向盘/车灯）装到旧车架上，装齐自动点火上路；之后沿途开过发光改件箱自动拾取安装 6 个装饰件（车顶架/遮阳棚/太阳能板/彩灯/花箱/音响）。
 - **留言牌**：`world/chunk.ts` 的 `addNoteSign()`，每 2 个 chunk 一块，Canvas 贴图按文案缓存材质。
 
 ## 约定

@@ -3,6 +3,7 @@ import { initTraffic, traffic } from '../vehicle/traffic';
 import { audio, initAudio } from '../audio/engine';
 import { curTune, initMusic, playTune, tunes } from '../audio/radio';
 import { state } from '../core/state';
+import { isBuilt } from '../rv/store';
 
 /* ---------- UI ---------- */
 export const el = {
@@ -32,7 +33,13 @@ if (TOUCH){ try { document.documentElement.classList.add('touch'); } catch (e) {
 
 export function startGame(){
   if (state.started) return;
+  // 还没修好房车 → 先去车库开场（garage.ts 装齐 5 个必需件后会再次调用 startGame）
+  if (!isBuilt()){
+    try { window.dispatchEvent(new Event('rr-open-garage')); } catch (e) {}
+    return;
+  }
   state.started = true;
+  state.rvPhase = 'driving';
   initAudio();
   initMusic();
   if (!traffic.length) initTraffic();
